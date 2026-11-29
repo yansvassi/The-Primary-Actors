@@ -16,12 +16,13 @@ Clinic appointment system, Iteration II proof of concept: booking, availability 
 
 ## Running the prototype
 
-Requires JDK 17 or newer.
+Requires JDK 17 or newer and Maven.
 
 ```bash
 cd clinic-appointment
-javac -d out Main.java domain/*.java repository/*.java service/*.java
-java -cp out Main
+mvn compile exec:java
 ```
 
 Run from `clinic-appointment/` so the relative paths to `availabilities.csv` and the export file resolve.
+
+Source code is in `clinic-appointment/src/main/java/`; the database schema is in `clinic-appointment/src/main/resources/schema.sql`.
