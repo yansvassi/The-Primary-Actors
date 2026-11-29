@@ -9,10 +9,15 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class Database {
-    private static final String DB_URL = "jdbc:sqlite:clinic.db";
+    private static String url = "jdbc:sqlite:clinic.db";
+
+    /** Point the app at a different database file (SmokeTest uses clinic-test.db). Call before initSchema(). */
+    public static void useFile(String fileName) {
+        url = "jdbc:sqlite:" + fileName;
+    }
 
     public static Connection getConnection() throws SQLException {
-        Connection conn = DriverManager.getConnection(DB_URL);
+        Connection conn = DriverManager.getConnection(url);
         try (Statement s = conn.createStatement()) {
             s.execute("PRAGMA foreign_keys = ON");
         }
