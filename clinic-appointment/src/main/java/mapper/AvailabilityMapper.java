@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Optional;
 
@@ -56,10 +57,19 @@ public class AvailabilityMapper {
     }
 
     public List<Availability> findAll() {
-        // TODO SELECT * FROM availability ORDER BY date, start_time
-        //      Returns MANY rows -> use a while loop instead of findOne:
-        //      List<Availability> result = new ArrayList<>(); while (rs.next()) result.add(load(rs)); return result;
-        throw new UnsupportedOperationException("TODO");
+        String sql = "SELECT * FROM availability ORDER BY date, start_time";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Availability> result = new ArrayList<>();
+                while (rs.next()) {
+                    result.add(load(rs));
+                }
+                return result;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load availability", e);
+        }
     }
 
     private Availability load(ResultSet rs) throws SQLException {

@@ -57,11 +57,7 @@ public class HealthcareProfessionalMapper {
     }
 
     public Optional<HealthcareProfessional> findByNameAndSpecialty(String fullName, String specialtyName) {
-        // TODO SELECT s.* FROM clinic_staff s
-        //      JOIN medical_specialty m ON m.id = s.specialty_id
-        //      WHERE s.name = ? COLLATE NOCASE AND m.name = ? COLLATE NOCASE
-        //      Needs TWO parameters -> change findOne below to findOne(String sql, String... params)
-        throw new UnsupportedOperationException("TODO");
+        return findOne("SELECT s.* FROM clinic_staff s JOIN medical_specialty m ON m.id = s.specialty_id WHERE s.name = ? COLLATE NOCASE AND m.name = ? COLLATE NOCASE", fullName, specialtyName);
     }
 
     private HealthcareProfessional load(ResultSet rs) throws SQLException {
@@ -77,10 +73,12 @@ public class HealthcareProfessionalMapper {
         return professional;
     }
 
-    private Optional<HealthcareProfessional> findOne(String sql, String param) {
+    private Optional<HealthcareProfessional> findOne(String sql, String... params) {
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, param);
+            for (int i = 0; i < params.length; i++) {
+                ps.setString(i + 1, params[i]);
+            }
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(load(rs)) : Optional.empty();
             }

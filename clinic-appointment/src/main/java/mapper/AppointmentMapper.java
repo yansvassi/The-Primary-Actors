@@ -11,6 +11,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,20 +61,32 @@ public class AppointmentMapper {
         return findOne("SELECT * FROM appointment WHERE id = ?", id);
     }
 
+    /** True if this patient already has an appointment on that date at that start time. */
     public boolean existsForPatientAt(String patientId, LocalDate date, LocalTime startTime) {
-        // TODO SELECT 1 FROM appointment WHERE patient_id = ? AND date = ? AND start_time = ?
-        //      return rs.next();
-        throw new UnsupportedOperationException("TODO");
+        String sql = "SELECT 1 FROM appointment WHERE patient_id = ? AND date = ? AND start_time = ?";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, patientId);
+            ps.setString(2, date.toString());
+            ps.setString(3, startTime.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();   // any row at all means "yes, it exists" -- no object is built
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not check appointments for patient " + patientId, e);
+        }
     }
 
+    /** Appointments for a professional on or after fromDate (used by the iCal export). */
     public List<Appointment> findByProfessional(String professionalId, LocalDate fromDate) {
-        // TODO SELECT * FROM appointment WHERE professional_id = ? AND date >= ? ORDER BY date, start_time
-        throw new UnsupportedOperationException("TODO");
+        return findMany("SELECT * FROM appointment WHERE professional_id = ? AND date >= ? ORDER BY date, start_time",
+                professionalId, fromDate.toString());
     }
 
+    /** Appointments for a patient on or after fromDate (used by the iCal export). */
     public List<Appointment> findByPatient(String patientId, LocalDate fromDate) {
-        // TODO SELECT * FROM appointment WHERE patient_id = ? AND date >= ? ORDER BY date, start_time
-        throw new UnsupportedOperationException("TODO");
+        return findMany("SELECT * FROM appointment WHERE patient_id = ? AND date >= ? ORDER BY date, start_time",
+                patientId, fromDate.toString());
     }
 
     private Appointment load(ResultSet rs) throws SQLException {
@@ -104,6 +117,25 @@ public class AppointmentMapper {
             }
         } catch (SQLException e) {
             throw new RuntimeException("Could not load appointment", e);
+        }
+    }
+
+    /** Like findOne, but for queries that return many rows and take several parameters. */
+    private List<Appointment> findMany(String sql, String... params) {
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setString(i + 1, params[i]);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Appointment> result = new ArrayList<>();
+                while (rs.next()) {
+                    result.add(load(rs));
+                }
+                return result;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load appointments", e);
         }
     }
 }
