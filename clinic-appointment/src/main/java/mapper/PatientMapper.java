@@ -1,8 +1,7 @@
-package repository.sqlite;
+package mapper;
 
 import db.Database;
 import domain.Patient;
-import repository.PatientRepository;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -11,9 +10,8 @@ import java.sql.SQLException;
 import java.util.Optional;
 
 /** Data Mapper for Patient <-> patient table. */
-public class SqlitePatientRepository implements PatientRepository {
+public class PatientMapper {
 
-    @Override
     public Patient save(Patient patient) {
         String sql = """
                 INSERT INTO patient (id, first_name, last_name, phone, ramq_number)
@@ -37,13 +35,11 @@ public class SqlitePatientRepository implements PatientRepository {
         }
     }
 
-    @Override
     public Optional<Patient> findById(String id) {
         // TODO SELECT * FROM patient WHERE id = ?
         throw new UnsupportedOperationException("TODO");
     }
 
-    @Override
     public Optional<Patient> findByRamq(String ramqNumber) {
         // TODO SELECT * FROM patient WHERE ramq_number = ?
         throw new UnsupportedOperationException("TODO");

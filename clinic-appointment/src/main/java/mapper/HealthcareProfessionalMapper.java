@@ -1,10 +1,8 @@
-package repository.sqlite;
+package mapper;
 
 import db.Database;
 import domain.HealthcareProfessional;
 import domain.MedicalSpecialty;
-import repository.HealthcareProfessionalRepository;
-import repository.MedicalSpecialtyRepository;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -13,15 +11,14 @@ import java.sql.SQLException;
 import java.util.Optional;
 
 /** Data Mapper for HealthcareProfessional <-> clinic_staff table (Single Table Inheritance, staff_type = 'PROFESSIONAL'). */
-public class SqliteHealthcareProfessionalRepository implements HealthcareProfessionalRepository {
+public class HealthcareProfessionalMapper {
 
-    private final MedicalSpecialtyRepository specialties;
+    private final MedicalSpecialtyMapper specialties;
 
-    public SqliteHealthcareProfessionalRepository(MedicalSpecialtyRepository specialties) {
+    public HealthcareProfessionalMapper(MedicalSpecialtyMapper specialties) {
         this.specialties = specialties;
     }
 
-    @Override
     public HealthcareProfessional save(HealthcareProfessional professional) {
         // The specialty row must exist before clinic_staff can point to it (foreign key).
         // Reuse an existing specialty with the same name so we don't get duplicates.
@@ -48,13 +45,11 @@ public class SqliteHealthcareProfessionalRepository implements HealthcareProfess
         }
     }
 
-    @Override
     public Optional<HealthcareProfessional> findById(String id) {
         // TODO SELECT * FROM clinic_staff WHERE id = ? AND staff_type = 'PROFESSIONAL'
         throw new UnsupportedOperationException("TODO");
     }
 
-    @Override
     public Optional<HealthcareProfessional> findByNameAndSpecialty(String fullName, String specialtyName) {
         // TODO SELECT s.* FROM clinic_staff s
         //      JOIN medical_specialty m ON m.id = s.specialty_id

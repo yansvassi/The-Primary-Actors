@@ -1,8 +1,7 @@
-package repository.sqlite;
+package mapper;
 
 import db.Database;
 import domain.MedicalSpecialty;
-import repository.MedicalSpecialtyRepository;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -11,9 +10,8 @@ import java.sql.SQLException;
 import java.util.Optional;
 
 /** Data Mapper for MedicalSpecialty <-> medical_specialty table. Worked example for the other mappers. */
-public class SqliteMedicalSpecialtyRepository implements MedicalSpecialtyRepository {
+public class MedicalSpecialtyMapper {
 
-    @Override
     public MedicalSpecialty save(MedicalSpecialty specialty) {
         String sql = """
                 INSERT INTO medical_specialty (id, name) VALUES (?, ?)
@@ -29,12 +27,10 @@ public class SqliteMedicalSpecialtyRepository implements MedicalSpecialtyReposit
         }
     }
 
-    @Override
     public Optional<MedicalSpecialty> findById(String id) {
         return findOne("SELECT id, name FROM medical_specialty WHERE id = ?", id);
     }
 
-    @Override
     public Optional<MedicalSpecialty> findByName(String name) {
         return findOne("SELECT id, name FROM medical_specialty WHERE name = ? COLLATE NOCASE", name);
     }

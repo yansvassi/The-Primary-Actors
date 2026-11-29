@@ -4,7 +4,7 @@ import domain.Availability;
 import domain.AvailabilityStatus;
 import domain.HealthcareProfessional;
 import domain.RecurrenceFrequency;
-import repository.AvailabilityRepository;
+import mapper.AvailabilityMapper;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -15,10 +15,10 @@ import java.util.Set;
 
 public class AvailabilityService {
 
-    private final AvailabilityRepository availabilityRepository;
+    private final AvailabilityMapper availabilityMapper;
 
-    public AvailabilityService(AvailabilityRepository availabilityRepository) {
-        this.availabilityRepository = availabilityRepository;
+    public AvailabilityService(AvailabilityMapper availabilityMapper) {
+        this.availabilityMapper = availabilityMapper;
     }
 
     public List<Availability> makeAvailability(HealthcareProfessional professional, LocalDate startDate, LocalDate endDate,
@@ -32,7 +32,7 @@ public class AvailabilityService {
                     : date.getDayOfMonth() == dayOfMonth;
             if (matchesPattern) {
                 Availability availability = new Availability(professional, date, startTime, endTime);
-                availabilityRepository.save(availability);
+                availabilityMapper.save(availability);
                 created.add(availability);
             }
         }
@@ -40,7 +40,7 @@ public class AvailabilityService {
     }
 
     public List<Availability> searchAvailability(String professionalId, String specialtyName, LocalDate fromDate, LocalDate toDate) {
-        return availabilityRepository.findAll().stream()
+        return availabilityMapper.findAll().stream()
                 .filter(a -> a.getStatus() == AvailabilityStatus.AVAILABLE)
                 .filter(a -> professionalId == null || a.getProfessional().getId().equals(professionalId))
                 .filter(a -> specialtyName == null || a.getProfessional().getSpecialty().getName().equalsIgnoreCase(specialtyName))

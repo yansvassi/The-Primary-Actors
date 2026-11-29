@@ -1,11 +1,9 @@
-package repository.sqlite;
+package mapper;
 
 import db.Database;
 import domain.Availability;
 import domain.AvailabilityStatus;
 import domain.HealthcareProfessional;
-import repository.AvailabilityRepository;
-import repository.HealthcareProfessionalRepository;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -17,15 +15,14 @@ import java.util.List;
 import java.util.Optional;
 
 /** Data Mapper for Availability <-> availability table. */
-public class SqliteAvailabilityRepository implements AvailabilityRepository {
+public class AvailabilityMapper {
 
-    private final HealthcareProfessionalRepository professionals;
+    private final HealthcareProfessionalMapper professionals;
 
-    public SqliteAvailabilityRepository(HealthcareProfessionalRepository professionals) {
+    public AvailabilityMapper(HealthcareProfessionalMapper professionals) {
         this.professionals = professionals;
     }
 
-    @Override
     public Availability save(Availability availability) {
         String sql = """
                 INSERT INTO availability (id, professional_id, date, start_time, end_time, status)
@@ -47,13 +44,11 @@ public class SqliteAvailabilityRepository implements AvailabilityRepository {
         }
     }
 
-    @Override
     public Optional<Availability> findById(String id) {
         // TODO SELECT * FROM availability WHERE id = ?
         throw new UnsupportedOperationException("TODO");
     }
 
-    @Override
     public List<Availability> findAll() {
         // TODO SELECT * FROM availability ORDER BY date, start_time
         //      loop: while (rs.next()) list.add(load(rs));

@@ -1,12 +1,9 @@
-package repository.sqlite;
+package mapper;
 
 import db.Database;
 import domain.Appointment;
 import domain.HealthcareProfessional;
 import domain.Patient;
-import repository.AppointmentRepository;
-import repository.HealthcareProfessionalRepository;
-import repository.PatientRepository;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -18,17 +15,16 @@ import java.util.List;
 import java.util.Optional;
 
 /** Data Mapper for Appointment <-> appointment table. */
-public class SqliteAppointmentRepository implements AppointmentRepository {
+public class AppointmentMapper {
 
-    private final HealthcareProfessionalRepository professionals;
-    private final PatientRepository patients;
+    private final HealthcareProfessionalMapper professionals;
+    private final PatientMapper patients;
 
-    public SqliteAppointmentRepository(HealthcareProfessionalRepository professionals, PatientRepository patients) {
+    public AppointmentMapper(HealthcareProfessionalMapper professionals, PatientMapper patients) {
         this.professionals = professionals;
         this.patients = patients;
     }
 
-    @Override
     public Appointment save(Appointment appointment) {
         String sql = """
         INSERT INTO appointment (id, professional_id, patient_id, date, start_time, end_time, status)
@@ -53,26 +49,22 @@ public class SqliteAppointmentRepository implements AppointmentRepository {
         }
     }
 
-    @Override
     public Optional<Appointment> findById(String id) {
         // TODO SELECT * FROM appointment WHERE id = ?
         throw new UnsupportedOperationException("TODO");
     }
 
-    @Override
     public boolean existsForPatientAt(String patientId, LocalDate date, LocalTime startTime) {
         // TODO SELECT 1 FROM appointment WHERE patient_id = ? AND date = ? AND start_time = ?
         //      return rs.next();
         throw new UnsupportedOperationException("TODO");
     }
 
-    @Override
     public List<Appointment> findByProfessional(String professionalId, LocalDate fromDate) {
         // TODO SELECT * FROM appointment WHERE professional_id = ? AND date >= ? ORDER BY date, start_time
         throw new UnsupportedOperationException("TODO");
     }
 
-    @Override
     public List<Appointment> findByPatient(String patientId, LocalDate fromDate) {
         // TODO SELECT * FROM appointment WHERE patient_id = ? AND date >= ? ORDER BY date, start_time
         throw new UnsupportedOperationException("TODO");
