@@ -7,10 +7,22 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
-/** Data Mapper for MedicalSpecialty <-> medical_specialty table. Worked example for the other mappers. */
+/**
+ * Data Mapper for MedicalSpecialty <-> medical_specialty table. Worked example for the other mappers.
+ *
+ * Identity Map rules (same in every mapper):
+ *  - the map is a normal (non-static) field, so each mapper object has its own;
+ *  - Main creates ONE mapper object per entity and shares it everywhere;
+ *  - save() puts the object in the map, and load() checks the map before building a new object.
+ */
 public class MedicalSpecialtyMapper {
+
+    /** Identity Map: id -> the single in-memory object for that row. */
+    private final Map<String, MedicalSpecialty> identityMap = new HashMap<>();
 
     public MedicalSpecialty save(MedicalSpecialty specialty) {
         String sql = """
@@ -21,6 +33,7 @@ public class MedicalSpecialtyMapper {
             ps.setString(1, specialty.getId());
             ps.setString(2, specialty.getName());
             ps.executeUpdate();
+            identityMap.put(specialty.getId(), specialty);   // saved objects count as "loaded" too
             return specialty;
         } catch (SQLException e) {
             throw new RuntimeException("Could not save specialty " + specialty.getName(), e);
@@ -28,6 +41,9 @@ public class MedicalSpecialtyMapper {
     }
 
     public Optional<MedicalSpecialty> findById(String id) {
+        if (identityMap.containsKey(id)) {
+            return Optional.of(identityMap.get(id));   // already in memory -> skip the database
+        }
         return findOne("SELECT id, name FROM medical_specialty WHERE id = ?", id);
     }
 
@@ -47,8 +63,18 @@ public class MedicalSpecialtyMapper {
         }
     }
 
-    /** Turns one row into a domain object, using the constructor that takes an id. */
+    /**
+     * Turns one row into a domain object, using the constructor that takes an id.
+     * If this row's object is already in the Identity Map, return that one instead of building a duplicate.
+     */
     private MedicalSpecialty load(ResultSet rs) throws SQLException {
-        return new MedicalSpecialty(rs.getString("id"), rs.getString("name"));
+        String id = rs.getString("id");
+        MedicalSpecialty cached = identityMap.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        MedicalSpecialty specialty = new MedicalSpecialty(id, rs.getString("name"));
+        identityMap.put(id, specialty);
+        return specialty;
     }
 }

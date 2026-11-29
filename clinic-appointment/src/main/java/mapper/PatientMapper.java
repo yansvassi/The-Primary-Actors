@@ -7,10 +7,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 /** Data Mapper for Patient <-> patient table. */
 public class PatientMapper {
+
+    private final Map<String, Patient> identityMap = new HashMap<>();
 
     public Patient save(Patient patient) {
         String sql = """
@@ -29,6 +33,7 @@ public class PatientMapper {
             ps.setString(4, patient.getPhoneNumber());
             ps.setString(5, patient.getRamqNumber());   // may be null -> stored as NULL
             ps.executeUpdate();
+            identityMap.put(patient.getId(), patient);   // saved objects count as "loaded" too
             return patient;
         } catch (SQLException e) {
             throw new RuntimeException("Could not save patient " + patient.getId(), e);
@@ -36,17 +41,39 @@ public class PatientMapper {
     }
 
     public Optional<Patient> findById(String id) {
-        // TODO SELECT * FROM patient WHERE id = ?
-        throw new UnsupportedOperationException("TODO");
+        if (identityMap.containsKey(id)) {
+            return Optional.of(identityMap.get(id));   // already in memory -> skip the database
+        }
+        return findOne("SELECT * FROM patient WHERE id = ?", id);
     }
 
     public Optional<Patient> findByRamq(String ramqNumber) {
-        // TODO SELECT * FROM patient WHERE ramq_number = ?
-        throw new UnsupportedOperationException("TODO");
+        if (ramqNumber == null) {
+            return Optional.empty();   // patients without a RAMQ number can't be looked up this way
+        }
+        return findOne("SELECT * FROM patient WHERE ramq_number = ?", ramqNumber);
     }
 
     private Patient load(ResultSet rs) throws SQLException {
-        // TODO new Patient(id, first_name, last_name, phone, ramq_number)
-        throw new UnsupportedOperationException("TODO");
+        String id = rs.getString("id");
+        Patient cached = identityMap.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        Patient patient = new Patient(id, rs.getString("first_name"), rs.getString("last_name"), rs.getString("phone"), rs.getString("ramq_number"));
+        identityMap.put(id, patient);
+        return patient;
+    }
+
+    private Optional<Patient> findOne(String sql, String param) {
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, param);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(load(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load patient", e);
+        }
     }
 }
