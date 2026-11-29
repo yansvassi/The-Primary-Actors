@@ -4,22 +4,22 @@ import domain.Appointment;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
+import java.util.Optional;
 
-public class AppointmentRepository {
+public interface AppointmentRepository {
 
-    private final Map<String, Appointment> appointmentsById = new HashMap<>();
+    Appointment save(Appointment appointment);
 
-    public Appointment save(Appointment appointment) {
-        appointmentsById.put(appointment.getId(), appointment);
-        return appointment;
-    }
+    Optional<Appointment> findById(String id);
 
-    public boolean existsForPatientAt(String patientId, LocalDate date, LocalTime startTime) {
-        return appointmentsById.values().stream()
-                .anyMatch(a -> a.getPatient().getId().equals(patientId)
-                        && a.getDate().equals(date)
-                        && a.getStartTime().equals(startTime));
-    }
-} 
+    boolean existsForPatientAt(String patientId, LocalDate date, LocalTime startTime);
+
+    /** Appointments for a professional on or after fromDate (used by the iCal export). */
+    List<Appointment> findByProfessional(String professionalId, LocalDate fromDate);
+
+    /** Appointments for a patient on or after fromDate (used by the iCal export). */
+    List<Appointment> findByPatient(String patientId, LocalDate fromDate);
+
+    // TODO once Referral exists: List<Appointment> findByReferralType(String referralType, LocalDate fromDate);
+}

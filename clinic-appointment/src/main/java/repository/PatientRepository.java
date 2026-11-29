@@ -2,15 +2,13 @@ package repository;
 
 import domain.Patient;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Optional;
 
-public class PatientRepository {
+public interface PatientRepository {
 
-    private final Map<String, Patient> patientsById = new HashMap<>();
+    Patient save(Patient patient);
 
-    public Patient save(Patient patient) {
-        patientsById.put(patient.getId(), patient);
-        return patient;
-    }
+    Optional<Patient> findById(String id);
+
+    Optional<Patient> findByRamq(String ramqNumber);
 }

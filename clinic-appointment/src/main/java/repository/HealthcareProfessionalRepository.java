@@ -2,24 +2,13 @@ package repository;
 
 import domain.HealthcareProfessional;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Optional;
 
-public class HealthcareProfessionalRepository {
+public interface HealthcareProfessionalRepository {
 
-    private final Map<String, HealthcareProfessional> professionalsById = new HashMap<>();
+    HealthcareProfessional save(HealthcareProfessional professional);
 
-    public HealthcareProfessional save(HealthcareProfessional professional) {
-        professionalsById.put(professional.getId(), professional);
-        return professional;
-    }
+    Optional<HealthcareProfessional> findById(String id);
 
-    public Optional<HealthcareProfessional> findByNameAndSpecialty(String fullName, String specialtyName) {
-        return professionalsById.values().stream()
-                .filter(p -> p.getName().equalsIgnoreCase(fullName)
-                        && p.getSpecialty().getName().equalsIgnoreCase(specialtyName))
-                .findFirst();
-    }
+    Optional<HealthcareProfessional> findByNameAndSpecialty(String fullName, String specialtyName);
 }
- 

@@ -1,5 +1,6 @@
 import domain.*;
 import repository.*;
+import repository.memory.*;
 import service.*;
 
 import java.time.DayOfWeek;
@@ -10,14 +11,15 @@ import java.util.Set;
 
 /** PoC test driver: exercises each feature from the Iteration II requirements. Run from clinic-appointment/. */
 public class Main {
-
     static int failures = 0;
 
     public static void main(String[] args) throws Exception {
-        AvailabilityRepository availabilities = new AvailabilityRepository();
-        AppointmentRepository appointments = new AppointmentRepository();
-        PatientRepository patients = new PatientRepository();
-        HealthcareProfessionalRepository professionals = new HealthcareProfessionalRepository();
+        db.Database.initSchema();
+
+        AvailabilityRepository availabilities = new InMemoryAvailabilityRepository();
+        AppointmentRepository appointments = new InMemoryAppointmentRepository();
+        PatientRepository patients = new InMemoryPatientRepository();
+        HealthcareProfessionalRepository professionals = new InMemoryHealthcareProfessionalRepository();
         AvailabilityService availabilityService = new AvailabilityService(availabilities);
         BookingService bookingService = new BookingService(availabilities, appointments, patients);
 
