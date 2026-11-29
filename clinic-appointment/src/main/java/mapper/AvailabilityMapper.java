@@ -11,13 +11,16 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** Data Mapper for Availability <-> availability table. */
 public class AvailabilityMapper {
 
     private final HealthcareProfessionalMapper professionals;
+    private final Map<String, Availability> identityMap = new HashMap<>();
 
     public AvailabilityMapper(HealthcareProfessionalMapper professionals) {
         this.professionals = professionals;
@@ -38,6 +41,7 @@ public class AvailabilityMapper {
             ps.setString(5, availability.getEndTime().toString());
             ps.setString(6, availability.getStatus().name());   // enum -> "AVAILABLE" / "BOOKED"
             ps.executeUpdate();
+            identityMap.put(availability.getId(), availability);   // saved objects count as "loaded" too
             return availability;
         } catch (SQLException e) {
             throw new RuntimeException("Could not save availability " + availability.getId(), e);
@@ -45,20 +49,46 @@ public class AvailabilityMapper {
     }
 
     public Optional<Availability> findById(String id) {
-        // TODO SELECT * FROM availability WHERE id = ?
-        throw new UnsupportedOperationException("TODO");
+        if (identityMap.containsKey(id)) {
+            return Optional.of(identityMap.get(id));   // already in memory -> skip the database
+        }
+        return findOne("SELECT * FROM availability WHERE id = ?", id);
     }
 
     public List<Availability> findAll() {
         // TODO SELECT * FROM availability ORDER BY date, start_time
-        //      loop: while (rs.next()) list.add(load(rs));
+        //      Returns MANY rows -> use a while loop instead of findOne:
+        //      List<Availability> result = new ArrayList<>(); while (rs.next()) result.add(load(rs)); return result;
         throw new UnsupportedOperationException("TODO");
     }
 
     private Availability load(ResultSet rs) throws SQLException {
-        // TODO professionals.findById(rs.getString("professional_id")).orElseThrow(),
-        //      LocalDate.parse(...), LocalTime.parse(...), AvailabilityStatus.valueOf(...),
-        //      then the Availability constructor that takes id + status
-        throw new UnsupportedOperationException("TODO");
+        String id = rs.getString("id");
+        Availability cached = identityMap.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        HealthcareProfessional professional = professionals.findById(rs.getString("professional_id")).orElseThrow();
+        Availability availability = new Availability(
+                id,
+                professional,
+                LocalDate.parse(rs.getString("date")),
+                LocalTime.parse(rs.getString("start_time")),
+                LocalTime.parse(rs.getString("end_time")),
+                AvailabilityStatus.valueOf(rs.getString("status")));   // "BOOKED" -> AvailabilityStatus.BOOKED
+        identityMap.put(id, availability);
+        return availability;
+    }
+
+    private Optional<Availability> findOne(String sql, String param) {
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, param);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(load(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load availability", e);
+        }
     }
 }

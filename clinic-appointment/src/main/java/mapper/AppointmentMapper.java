@@ -11,7 +11,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** Data Mapper for Appointment <-> appointment table. */
@@ -19,6 +21,7 @@ public class AppointmentMapper {
 
     private final HealthcareProfessionalMapper professionals;
     private final PatientMapper patients;
+    private final Map<String, Appointment> identityMap = new HashMap<>();
 
     public AppointmentMapper(HealthcareProfessionalMapper professionals, PatientMapper patients) {
         this.professionals = professionals;
@@ -43,6 +46,7 @@ public class AppointmentMapper {
             ps.setString(5, appointment.getStartTime().toString());
             ps.setString(6, appointment.getEndTime().toString());
             ps.executeUpdate();
+            identityMap.put(appointment.getId(), appointment);   // saved objects count as "loaded" too
             return appointment;
         } catch (SQLException e) {
             throw new RuntimeException("Could not save appointment " + appointment.getId(), e);
@@ -50,8 +54,10 @@ public class AppointmentMapper {
     }
 
     public Optional<Appointment> findById(String id) {
-        // TODO SELECT * FROM appointment WHERE id = ?
-        throw new UnsupportedOperationException("TODO");
+        if (identityMap.containsKey(id)) {
+            return Optional.of(identityMap.get(id));   // already in memory -> skip the database
+        }
+        return findOne("SELECT * FROM appointment WHERE id = ?", id);
     }
 
     public boolean existsForPatientAt(String patientId, LocalDate date, LocalTime startTime) {
@@ -71,8 +77,33 @@ public class AppointmentMapper {
     }
 
     private Appointment load(ResultSet rs) throws SQLException {
-        // TODO look up professional + patient by their *_id columns, parse date/times,
-        //      then the Appointment constructor that takes an id
-        throw new UnsupportedOperationException("TODO");
+        String id = rs.getString("id");
+        Appointment cached = identityMap.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        HealthcareProfessional professional = professionals.findById(rs.getString("professional_id")).orElseThrow();
+        Patient patient = patients.findById(rs.getString("patient_id")).orElseThrow();
+        Appointment appointment = new Appointment(
+                id,
+                professional,
+                patient,
+                LocalDate.parse(rs.getString("date")),
+                LocalTime.parse(rs.getString("start_time")),
+                LocalTime.parse(rs.getString("end_time")));
+        identityMap.put(id, appointment);
+        return appointment;
+    }
+
+    private Optional<Appointment> findOne(String sql, String param) {
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, param);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(load(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load appointment", e);
+        }
     }
 }
