@@ -15,10 +15,10 @@ import domain.Appointment;
 import domain.HealthcareProfessional;
 import domain.MedicalSpecialty;
 import domain.Patient;
-import mapper.HealthcareProfessionalMapper;
+import repository.HealthcareProfessionalRepository;
 
 public class AppointmentsCSV {
-    public static List<Appointment> importCSV(String filePath, HealthcareProfessionalMapper professionalMapper) throws IOException, DateTimeParseException {
+    public static List<Appointment> importCSV(String filePath, HealthcareProfessionalRepository professionalRepository) throws IOException, DateTimeParseException {
         BufferedReader reader = new BufferedReader(new FileReader(filePath));
         List<Appointment> appointments = new ArrayList<Appointment>();
         String line;
@@ -32,7 +32,7 @@ public class AppointmentsCSV {
             String professionalName = values[0].trim();
             MedicalSpecialty professionalSpecialty = new MedicalSpecialty(values[1].trim());
 
-            HealthcareProfessional professional = professionalMapper
+            HealthcareProfessional professional = professionalRepository
                 .findByNameAndSpecialty(professionalName, professionalSpecialty.getName())
                 .orElse(null);
 

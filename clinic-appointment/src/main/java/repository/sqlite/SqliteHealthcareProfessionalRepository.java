@@ -50,41 +50,21 @@ public class SqliteHealthcareProfessionalRepository implements HealthcareProfess
 
     @Override
     public Optional<HealthcareProfessional> findById(String id) {
-        return findOne("SELECT * FROM clinic_staff WHERE id = ? AND staff_type = 'PROFESSIONAL'", id);
+        // TODO SELECT * FROM clinic_staff WHERE id = ? AND staff_type = 'PROFESSIONAL'
+        throw new UnsupportedOperationException("TODO");
     }
 
     @Override
     public Optional<HealthcareProfessional> findByNameAndSpecialty(String fullName, String specialtyName) {
-        String sql = """
-                SELECT s.* FROM clinic_staff s
-                JOIN medical_specialty m ON m.id = s.specialty_id
-                WHERE s.staff_type = 'PROFESSIONAL'
-                  AND s.name = ? COLLATE NOCASE
-                  AND m.name = ? COLLATE NOCASE""";
-        return findOne(sql, fullName, specialtyName);
-    }
-
-    private Optional<HealthcareProfessional> findOne(String sql, String... params) {
-        try (Connection conn = Database.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            for (int i = 0; i < params.length; i++) {
-                ps.setString(i + 1, params[i]);
-            }
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.of(load(rs)) : Optional.empty();
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException("Could not load professional", e);
-        }
+        // TODO SELECT s.* FROM clinic_staff s
+        //      JOIN medical_specialty m ON m.id = s.specialty_id
+        //      WHERE s.name = ? COLLATE NOCASE AND m.name = ? COLLATE NOCASE
+        throw new UnsupportedOperationException("TODO");
     }
 
     private HealthcareProfessional load(ResultSet rs) throws SQLException {
-        // Foreign Key Mapping in reverse: the row stores specialty_id, the object needs a MedicalSpecialty
-        MedicalSpecialty specialty = specialties.findById(rs.getString("specialty_id")).orElseThrow();
-        return new HealthcareProfessional(
-                rs.getString("id"),
-                rs.getString("name"),
-                rs.getString("title"),
-                specialty);
+        // TODO look up the specialty by rs.getString("specialty_id") with specialties.findById(...),
+        //      then new HealthcareProfessional(id, name, title, specialty)
+        throw new UnsupportedOperationException("TODO");
     }
 }

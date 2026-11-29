@@ -13,11 +13,11 @@ import java.util.List;
 import domain.Availability;
 import domain.HealthcareProfessional;
 import domain.MedicalSpecialty;
-import mapper.HealthcareProfessionalMapper;
+import repository.HealthcareProfessionalRepository;
 
 public class AvailabilitiesCSV {
 
-    public static List<Availability> importCSV(String filePath, HealthcareProfessionalMapper professionalMapper) throws IOException, DateTimeParseException {
+    public static List<Availability> importCSV(String filePath, HealthcareProfessionalRepository professionalRepository) throws IOException, DateTimeParseException {
         BufferedReader reader = new BufferedReader(new FileReader(filePath));
         List<Availability> availabilities = new ArrayList<Availability>();
         String line;
@@ -38,9 +38,9 @@ public class AvailabilitiesCSV {
             LocalTime endTime = LocalTime.parse(values[5].trim(), formatter);
 
             // Creates a new professional and adds to the repository if not already present
-            HealthcareProfessional professional = professionalMapper
+            HealthcareProfessional professional = professionalRepository
                     .findByNameAndSpecialty(name, specialty.getName())
-                    .orElseGet(() -> professionalMapper.save(new HealthcareProfessional(name, title, specialty)));
+                    .orElseGet(() -> professionalRepository.save(new HealthcareProfessional(name, title, specialty)));
             
             Availability availability = new Availability(professional, date, startTime, endTime);
             availabilities.add(availability);

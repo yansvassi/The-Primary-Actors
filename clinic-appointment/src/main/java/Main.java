@@ -1,5 +1,6 @@
 import domain.*;
-import mapper.*;
+import repository.*;
+import repository.memory.*;
 import service.*;
 
 import java.time.DayOfWeek;
@@ -13,15 +14,12 @@ public class Main {
     static int failures = 0;
 
     public static void main(String[] args) throws Exception {
-        // Test driver: start from an empty database every run so the checks below are repeatable
-        java.nio.file.Files.deleteIfExists(java.nio.file.Path.of("clinic.db"));
         db.Database.initSchema();
 
-        MedicalSpecialtyMapper specialties = new MedicalSpecialtyMapper();
-        HealthcareProfessionalMapper professionals = new HealthcareProfessionalMapper(specialties);
-        PatientMapper patients = new PatientMapper();
-        AvailabilityMapper availabilities = new AvailabilityMapper(professionals);
-        AppointmentMapper appointments = new AppointmentMapper(professionals, patients);
+        AvailabilityRepository availabilities = new InMemoryAvailabilityRepository();
+        AppointmentRepository appointments = new InMemoryAppointmentRepository();
+        PatientRepository patients = new InMemoryPatientRepository();
+        HealthcareProfessionalRepository professionals = new InMemoryHealthcareProfessionalRepository();
         AvailabilityService availabilityService = new AvailabilityService(availabilities);
         BookingService bookingService = new BookingService(availabilities, appointments, patients);
 
