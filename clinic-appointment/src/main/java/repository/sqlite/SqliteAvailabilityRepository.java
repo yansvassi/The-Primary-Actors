@@ -13,6 +13,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -49,21 +50,41 @@ public class SqliteAvailabilityRepository implements AvailabilityRepository {
 
     @Override
     public Optional<Availability> findById(String id) {
-        // TODO SELECT * FROM availability WHERE id = ?
-        throw new UnsupportedOperationException("TODO");
+        List<Availability> found = findMany("SELECT * FROM availability WHERE id = ?", id);
+        return found.stream().findFirst();
     }
 
     @Override
     public List<Availability> findAll() {
-        // TODO SELECT * FROM availability ORDER BY date, start_time
-        //      loop: while (rs.next()) list.add(load(rs));
-        throw new UnsupportedOperationException("TODO");
+        return findMany("SELECT * FROM availability ORDER BY date, start_time");
+    }
+
+    private List<Availability> findMany(String sql, String... params) {
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setString(i + 1, params[i]);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Availability> result = new ArrayList<>();
+                while (rs.next()) {
+                    result.add(load(rs));
+                }
+                return result;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load availabilities", e);
+        }
     }
 
     private Availability load(ResultSet rs) throws SQLException {
-        // TODO professionals.findById(rs.getString("professional_id")).orElseThrow(),
-        //      LocalDate.parse(...), LocalTime.parse(...), AvailabilityStatus.valueOf(...),
-        //      then the Availability constructor that takes id + status
-        throw new UnsupportedOperationException("TODO");
+        HealthcareProfessional professional = professionals.findById(rs.getString("professional_id")).orElseThrow();
+        return new Availability(
+                rs.getString("id"),
+                professional,
+                LocalDate.parse(rs.getString("date")),
+                LocalTime.parse(rs.getString("start_time")),
+                LocalTime.parse(rs.getString("end_time")),
+                AvailabilityStatus.valueOf(rs.getString("status")));
     }
 }

@@ -14,6 +14,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -55,32 +56,64 @@ public class SqliteAppointmentRepository implements AppointmentRepository {
 
     @Override
     public Optional<Appointment> findById(String id) {
-        // TODO SELECT * FROM appointment WHERE id = ?
-        throw new UnsupportedOperationException("TODO");
+        return findMany("SELECT * FROM appointment WHERE id = ?", id).stream().findFirst();
     }
 
     @Override
     public boolean existsForPatientAt(String patientId, LocalDate date, LocalTime startTime) {
-        // TODO SELECT 1 FROM appointment WHERE patient_id = ? AND date = ? AND start_time = ?
-        //      return rs.next();
-        throw new UnsupportedOperationException("TODO");
+        String sql = "SELECT 1 FROM appointment WHERE patient_id = ? AND date = ? AND start_time = ?";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, patientId);
+            ps.setString(2, date.toString());
+            ps.setString(3, startTime.toString());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();   // any row at all means "yes, it exists"
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not check appointments for patient " + patientId, e);
+        }
     }
 
     @Override
     public List<Appointment> findByProfessional(String professionalId, LocalDate fromDate) {
-        // TODO SELECT * FROM appointment WHERE professional_id = ? AND date >= ? ORDER BY date, start_time
-        throw new UnsupportedOperationException("TODO");
+        return findMany("SELECT * FROM appointment WHERE professional_id = ? AND date >= ? ORDER BY date, start_time",
+                professionalId, fromDate.toString());
     }
 
     @Override
     public List<Appointment> findByPatient(String patientId, LocalDate fromDate) {
-        // TODO SELECT * FROM appointment WHERE patient_id = ? AND date >= ? ORDER BY date, start_time
-        throw new UnsupportedOperationException("TODO");
+        return findMany("SELECT * FROM appointment WHERE patient_id = ? AND date >= ? ORDER BY date, start_time",
+                patientId, fromDate.toString());
+    }
+
+    private List<Appointment> findMany(String sql, String... params) {
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < params.length; i++) {
+                ps.setString(i + 1, params[i]);
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Appointment> result = new ArrayList<>();
+                while (rs.next()) {
+                    result.add(load(rs));
+                }
+                return result;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load appointments", e);
+        }
     }
 
     private Appointment load(ResultSet rs) throws SQLException {
-        // TODO look up professional + patient by their *_id columns, parse date/times,
-        //      then the Appointment constructor that takes an id
-        throw new UnsupportedOperationException("TODO");
+        HealthcareProfessional professional = professionals.findById(rs.getString("professional_id")).orElseThrow();
+        Patient patient = patients.findById(rs.getString("patient_id")).orElseThrow();
+        return new Appointment(
+                rs.getString("id"),
+                professional,
+                patient,
+                LocalDate.parse(rs.getString("date")),
+                LocalTime.parse(rs.getString("start_time")),
+                LocalTime.parse(rs.getString("end_time")));
     }
 }
