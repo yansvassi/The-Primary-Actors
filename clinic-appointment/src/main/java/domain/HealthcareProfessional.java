@@ -11,6 +11,12 @@ public class HealthcareProfessional extends ClinicStaff {
         this.specialty = specialty;
     }
 
+    public HealthcareProfessional(String id, String name, String title, MedicalSpecialty specialty) {
+        super(id, name);
+        this.title = title;
+        this.specialty = specialty;
+    }
+
     public String getTitle() {
         return title;
     }
