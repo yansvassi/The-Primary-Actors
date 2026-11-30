@@ -4,9 +4,11 @@ import domain.Appointment;
 import domain.Availability;
 import domain.AvailabilityStatus;
 import domain.Patient;
+import domain.Referral;
 import mapper.AppointmentMapper;
 import mapper.AvailabilityMapper;
 import mapper.PatientMapper;
+import mapper.ReferralMapper;
 
 import java.util.Objects;
 
@@ -15,14 +17,22 @@ public class BookingService {
     private final AvailabilityMapper availabilityMapper;
     private final AppointmentMapper appointmentMapper;
     private final PatientMapper patientMapper;
+    private final ReferralMapper referralMapper;
 
-    public BookingService(AvailabilityMapper availabilityMapper, AppointmentMapper appointmentMapper, PatientMapper patientMapper) {
+    public BookingService(AvailabilityMapper availabilityMapper, AppointmentMapper appointmentMapper,
+                          PatientMapper patientMapper, ReferralMapper referralMapper) {
         this.availabilityMapper = availabilityMapper;
         this.appointmentMapper = appointmentMapper;
         this.patientMapper = patientMapper;
+        this.referralMapper = referralMapper;
     }
 
     public Appointment bookAppointment(Patient patient, String availabilityId) {
+        return bookAppointment(patient, availabilityId, null);
+    }
+
+    /** Referral may be null. Its referring professional must already be saved. */
+    public Appointment bookAppointment(Patient patient, String availabilityId, Referral referral) {
         Objects.requireNonNull(patient, "patient is required");
 
         Availability availability = availabilityMapper.findById(availabilityId)
@@ -34,6 +44,9 @@ public class BookingService {
         }
 
         patientMapper.save(patient);
+        if (referral != null) {
+            referralMapper.save(referral);
+        }
         availability.markBooked();
         availabilityMapper.save(availability);
 
@@ -42,7 +55,8 @@ public class BookingService {
                 patient,
                 availability.getDate(),
                 availability.getStartTime(),
-                availability.getEndTime());
+                availability.getEndTime(),
+                referral);
 
         return appointmentMapper.save(appointment);
     }

@@ -18,10 +18,11 @@ public class Main {
         HealthcareProfessionalMapper professionals = new HealthcareProfessionalMapper(specialties);
         PatientMapper patients = new PatientMapper();
         AvailabilityMapper availabilities = new AvailabilityMapper(professionals);
-        AppointmentMapper appointments = new AppointmentMapper(professionals, patients);
+        ReferralMapper referrals = new ReferralMapper(patients, professionals, specialties);
+        AppointmentMapper appointments = new AppointmentMapper(professionals, patients, referrals);
 
         AvailabilityService availabilityService = new AvailabilityService(availabilities);
-        BookingService bookingService = new BookingService(availabilities, appointments, patients);
+        BookingService bookingService = new BookingService(availabilities, appointments, patients, referrals);
 
         // First run only: fill the empty database from the CSV
         if (availabilities.findAll().isEmpty()) {
