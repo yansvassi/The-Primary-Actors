@@ -89,6 +89,16 @@ public class AppointmentMapper {
                 patientId, fromDate.toString());
     }
 
+    /** Appointments whose referral has this type (e.g. "SPECIALIST"). Appointments with no referral are never returned. */
+    public List<Appointment> findByReferralType(String referralType) {
+        String sql = """
+        SELECT a.* FROM appointment a
+        JOIN referral r ON r.id = a.referral_id
+        WHERE r.referral_type = ?
+        ORDER BY a.date, a.start_time""";
+        return findMany(sql, referralType);
+    }
+
     private Appointment load(ResultSet rs) throws SQLException {
         String id = rs.getString("id");
         Appointment cached = identityMap.get(id);
