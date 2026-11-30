@@ -9,18 +9,18 @@ public class Referral {
     private final HealthcareProfessional referringProfessional;
     private final MedicalSpecialty requestedSpecialty;
     private final HealthcareProfessional requestedProfessional;
-    private final String referralType;
+    private final ReferralType referralType;
 
     public Referral(Patient patient, HealthcareProfessional referringProfessional,
                     MedicalSpecialty requestedSpecialty, HealthcareProfessional requestedProfessional,
-                    String referralType) {
+                    ReferralType referralType) {
         this(UUID.randomUUID().toString(), patient, referringProfessional,
                 requestedSpecialty, requestedProfessional, referralType);
     }
 
     public Referral(String id, Patient patient, HealthcareProfessional referringProfessional,
                     MedicalSpecialty requestedSpecialty, HealthcareProfessional requestedProfessional,
-                    String referralType) {
+                    ReferralType referralType) {
         if (requestedSpecialty == null && requestedProfessional == null) {
             throw new IllegalArgumentException("A referral needs a requested specialty or a requested professional");
         }
@@ -52,7 +52,7 @@ public class Referral {
         return requestedProfessional;
     }
 
-    public String getReferralType() {
+    public ReferralType getReferralType() {
         return referralType;
     }
 }

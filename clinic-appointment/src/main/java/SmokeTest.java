@@ -90,15 +90,16 @@ public class SmokeTest {
         Availability nadia13 = imported.stream()
                 .filter(a -> a.getProfessional().getName().equals("Nadia Haddad") && a.getStartTime().equals(LocalTime.of(13, 0)))
                 .findFirst().orElseThrow();
-        Referral referral = new Referral(emilie, drX, nadia13.getProfessional().getSpecialty(), null, "SPECIALIST");
+        Referral referral = new Referral(emilie, drX, nadia13.getProfessional().getSpecialty(), null, ReferralType.SPECIALIST);
         Appointment referred = bookingService.bookAppointment(emilie, nadia13.getId(), referral);
         check("booking with a referral links the appointment to it", referred.getReferral() == referral);
         check("findByReferralType finds the referred appointment",
-                appointments.findByReferralType("SPECIALIST").equals(List.of(referred)));
-        check("findByReferralType returns nothing for an unused type",
-                appointments.findByReferralType("OTHER").isEmpty());
+                appointments.findByReferralType(ReferralType.SPECIALIST).equals(List.of(referred)));
+        List<Appointment> noReferral = appointments.findByReferralType(ReferralType.NONE);
+        check("findByReferralType(NONE) finds appointments booked without a referral",
+                noReferral.contains(arrived) && !noReferral.contains(referred));
         expectError("error: referral with no requested specialty or professional", IllegalArgumentException.class,
-                () -> new Referral(emilie, drX, null, null, "SPECIALIST"));
+                () -> new Referral(emilie, drX, null, null, ReferralType.SPECIALIST));
 
         System.out.println("\n== Export to CSV ==");
         AvailabilitiesCSV.exportCSV("export_test.csv", availabilities.findAll());
@@ -123,7 +124,7 @@ public class SmokeTest {
         Referral reloadedReferral = freshAppointments.findById(referred.getId()).orElseThrow().getReferral();
         check("referral reloads from disk with its appointment",
                 reloadedReferral != null && reloadedReferral != referral
-                        && reloadedReferral.getReferralType().equals("SPECIALIST")
+                        && reloadedReferral.getReferralType() == ReferralType.SPECIALIST
                         && reloadedReferral.getReferringProfessional().getName().equals("Dr X"));
 
         System.out.println("\n" + (failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"));

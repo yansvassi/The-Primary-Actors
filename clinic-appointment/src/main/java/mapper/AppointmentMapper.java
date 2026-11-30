@@ -5,6 +5,7 @@ import domain.Appointment;
 import domain.HealthcareProfessional;
 import domain.Patient;
 import domain.Referral;
+import domain.ReferralType;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -94,14 +95,14 @@ public class AppointmentMapper {
                 patientId, fromDate.toString());
     }
 
-    /** Appointments whose referral has this type (e.g. "SPECIALIST"). Appointments with no referral are never returned. */
-    public List<Appointment> findByReferralType(String referralType) {
+    /** Appointments whose referral has this type. NONE also matches appointments booked without a referral. */
+    public List<Appointment> findByReferralType(ReferralType referralType) {
         String sql = """
         SELECT a.* FROM appointment a
-        JOIN referral r ON r.id = a.referral_id
-        WHERE r.referral_type = ?
+        LEFT JOIN referral r ON r.id = a.referral_id
+        WHERE r.referral_type = ? OR (? = 'NONE' AND a.referral_id IS NULL)
         ORDER BY a.date, a.start_time""";
-        return findMany(sql, referralType);
+        return findMany(sql, referralType.name(), referralType.name());
     }
 
     private Appointment load(ResultSet rs) throws SQLException {

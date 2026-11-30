@@ -5,6 +5,7 @@ import domain.HealthcareProfessional;
 import domain.MedicalSpecialty;
 import domain.Patient;
 import domain.Referral;
+import domain.ReferralType;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -51,7 +52,7 @@ public class ReferralMapper {
             ps.setString(3, referral.getReferringProfessional().getId());
             ps.setString(4, specialty == null ? null : specialty.getId());
             ps.setString(5, referral.getRequestedProfessional() == null ? null : referral.getRequestedProfessional().getId());
-            ps.setString(6, referral.getReferralType());
+            ps.setString(6, referral.getReferralType().name());
             ps.executeUpdate();
             identityMap.put(referral.getId(), referral);
             return referral;
@@ -81,7 +82,7 @@ public class ReferralMapper {
         HealthcareProfessional requestedProfessional = requestedProfId == null ? null : professionals.findById(requestedProfId).orElseThrow();
 
         Referral referral = new Referral(id, patient, referring, requestedSpecialty, requestedProfessional,
-                rs.getString("referral_type"));
+                ReferralType.valueOf(rs.getString("referral_type")));
         identityMap.put(id, referral);
         return referral;
     }
