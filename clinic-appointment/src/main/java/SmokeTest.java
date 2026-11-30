@@ -24,9 +24,10 @@ public class SmokeTest {
         HealthcareProfessionalMapper professionals = new HealthcareProfessionalMapper(specialties);
         PatientMapper patients = new PatientMapper();
         AvailabilityMapper availabilities = new AvailabilityMapper(professionals);
-        AppointmentMapper appointments = new AppointmentMapper(professionals, patients);
+        ReferralMapper referrals = new ReferralMapper(patients, professionals, specialties);
+        AppointmentMapper appointments = new AppointmentMapper(professionals, patients, referrals);
         AvailabilityService availabilityService = new AvailabilityService(availabilities);
-        BookingService bookingService = new BookingService(availabilities, appointments, patients);
+        BookingService bookingService = new BookingService(availabilities, appointments, patients, referrals);
 
         LocalDate nov1 = LocalDate.of(2026, 11, 1), nov30 = LocalDate.of(2026, 11, 30);
 
@@ -84,6 +85,21 @@ public class SmokeTest {
                 availabilityService.searchAvailability(null, "Family Medecine", LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 2))
                         .stream().noneMatch(a -> a.getId().equals(amelie9.getId())));
 
+        System.out.println("\n== Referrals ==");
+        // Dr X refers Emilie to Dermatology; she books Nadia Haddad's 13:00 slot with that referral
+        Availability nadia13 = imported.stream()
+                .filter(a -> a.getProfessional().getName().equals("Nadia Haddad") && a.getStartTime().equals(LocalTime.of(13, 0)))
+                .findFirst().orElseThrow();
+        Referral referral = new Referral(emilie, drX, nadia13.getProfessional().getSpecialty(), null, "SPECIALIST");
+        Appointment referred = bookingService.bookAppointment(emilie, nadia13.getId(), referral);
+        check("booking with a referral links the appointment to it", referred.getReferral() == referral);
+        check("findByReferralType finds the referred appointment",
+                appointments.findByReferralType("SPECIALIST").equals(List.of(referred)));
+        check("findByReferralType returns nothing for an unused type",
+                appointments.findByReferralType("OTHER").isEmpty());
+        expectError("error: referral with no requested specialty or professional", IllegalArgumentException.class,
+                () -> new Referral(emilie, drX, null, null, "SPECIALIST"));
+
         System.out.println("\n== Export to CSV ==");
         AvailabilitiesCSV.exportCSV("export_test.csv", availabilities.findAll());
         long lines = java.nio.file.Files.lines(java.nio.file.Path.of("export_test.csv")).count();
@@ -96,13 +112,19 @@ public class SmokeTest {
         HealthcareProfessionalMapper freshProfessionals = new HealthcareProfessionalMapper(freshSpecialties);
         PatientMapper freshPatients = new PatientMapper();
         AvailabilityMapper freshAvailabilities = new AvailabilityMapper(freshProfessionals);
-        AppointmentMapper freshAppointments = new AppointmentMapper(freshProfessionals, freshPatients);
+        ReferralMapper freshReferrals = new ReferralMapper(freshPatients, freshProfessionals, freshSpecialties);
+        AppointmentMapper freshAppointments = new AppointmentMapper(freshProfessionals, freshPatients, freshReferrals);
 
         Appointment reloaded = freshAppointments.findById(arrived.getId()).orElseThrow();
         check("booking reloads from disk (new object, same data)",
                 reloaded != arrived && reloaded.getPatient().getRamqNumber().equals("LAVE99010101"));
         check("booked slot reloads from disk as BOOKED",
                 freshAvailabilities.findById(amelie9.getId()).orElseThrow().getStatus() == AvailabilityStatus.BOOKED);
+        Referral reloadedReferral = freshAppointments.findById(referred.getId()).orElseThrow().getReferral();
+        check("referral reloads from disk with its appointment",
+                reloadedReferral != null && reloadedReferral != referral
+                        && reloadedReferral.getReferralType().equals("SPECIALIST")
+                        && reloadedReferral.getReferringProfessional().getName().equals("Dr X"));
 
         System.out.println("\n" + (failures == 0 ? "ALL CHECKS PASSED" : failures + " CHECK(S) FAILED"));
     }

@@ -4,6 +4,7 @@ import db.Database;
 import domain.Appointment;
 import domain.HealthcareProfessional;
 import domain.Patient;
+import domain.Referral;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -22,22 +23,25 @@ public class AppointmentMapper {
 
     private final HealthcareProfessionalMapper professionals;
     private final PatientMapper patients;
+    private final ReferralMapper referrals;
     private final Map<String, Appointment> identityMap = new HashMap<>();
 
-    public AppointmentMapper(HealthcareProfessionalMapper professionals, PatientMapper patients) {
+    public AppointmentMapper(HealthcareProfessionalMapper professionals, PatientMapper patients, ReferralMapper referrals) {
         this.professionals = professionals;
         this.patients = patients;
+        this.referrals = referrals;
     }
 
     public Appointment save(Appointment appointment) {
         String sql = """
-        INSERT INTO appointment (id, professional_id, patient_id, date, start_time, end_time, status)
-        VALUES (?, ?, ?, ?, ?, ?, 'BOOKED')
+        INSERT INTO appointment (id, professional_id, patient_id, date, start_time, end_time, status, referral_id)
+        VALUES (?, ?, ?, ?, ?, ?, 'BOOKED', ?)
         ON CONFLICT(id) DO UPDATE SET
-            date       = excluded.date,
-            start_time = excluded.start_time,
-            end_time   = excluded.end_time,
-            status     = excluded.status""";
+            date        = excluded.date,
+            start_time  = excluded.start_time,
+            end_time    = excluded.end_time,
+            status      = excluded.status,
+            referral_id = excluded.referral_id""";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, appointment.getId());
@@ -46,6 +50,7 @@ public class AppointmentMapper {
             ps.setString(4, appointment.getDate().toString());
             ps.setString(5, appointment.getStartTime().toString());
             ps.setString(6, appointment.getEndTime().toString());
+            ps.setString(7, appointment.getReferral() == null ? null : appointment.getReferral().getId());
             ps.executeUpdate();
             identityMap.put(appointment.getId(), appointment);   // saved objects count as "loaded" too
             return appointment;
@@ -107,13 +112,16 @@ public class AppointmentMapper {
         }
         HealthcareProfessional professional = professionals.findById(rs.getString("professional_id")).orElseThrow();
         Patient patient = patients.findById(rs.getString("patient_id")).orElseThrow();
+        String referralId = rs.getString("referral_id");
+        Referral referral = referralId == null ? null : referrals.findById(referralId).orElseThrow();
         Appointment appointment = new Appointment(
                 id,
                 professional,
                 patient,
                 LocalDate.parse(rs.getString("date")),
                 LocalTime.parse(rs.getString("start_time")),
-                LocalTime.parse(rs.getString("end_time")));
+                LocalTime.parse(rs.getString("end_time")),
+                referral);
         identityMap.put(id, appointment);
         return appointment;
     }

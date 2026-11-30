@@ -29,9 +29,7 @@ public class ReferralMapper {
         this.specialties = specialties;
     }
 
-    /** The patient and the professionals must already be saved (foreign keys). */
     public Referral save(Referral referral) {
-        // Reuse an existing specialty with the same name so we don't get duplicates (same as HealthcareProfessionalMapper)
         MedicalSpecialty specialty = null;
         if (referral.getRequestedSpecialty() != null) {
             specialty = specialties.findByName(referral.getRequestedSpecialty().getName())
@@ -55,7 +53,7 @@ public class ReferralMapper {
             ps.setString(5, referral.getRequestedProfessional() == null ? null : referral.getRequestedProfessional().getId());
             ps.setString(6, referral.getReferralType());
             ps.executeUpdate();
-            identityMap.put(referral.getId(), referral);   // saved objects count as "loaded" too
+            identityMap.put(referral.getId(), referral);
             return referral;
         } catch (SQLException e) {
             throw new RuntimeException("Could not save referral " + referral.getId(), e);
@@ -64,7 +62,7 @@ public class ReferralMapper {
 
     public Optional<Referral> findById(String id) {
         if (identityMap.containsKey(id)) {
-            return Optional.of(identityMap.get(id));   // already in memory -> skip the database
+            return Optional.of(identityMap.get(id));
         }
         return findOne("SELECT * FROM referral WHERE id = ?", id);
     }
@@ -75,7 +73,6 @@ public class ReferralMapper {
         if (cached != null) {
             return cached;
         }
-        // Foreign keys -> objects. The two "requested" columns can be NULL, so only look them up when set.
         Patient patient = patients.findById(rs.getString("patient_id")).orElseThrow();
         HealthcareProfessional referring = professionals.findById(rs.getString("referring_professional_id")).orElseThrow();
         String specialtyId = rs.getString("requested_specialty_id");
