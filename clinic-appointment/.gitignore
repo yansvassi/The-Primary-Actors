@@ -2,3 +2,4 @@
 target/
 clinic.db
 export_test.csv
+clinic-test.db
