@@ -18,6 +18,14 @@ public class Patient {
         this.ramqNumber = ramqNumber;
     }
 
+    public Patient(String id, String firstName, String lastName, String phoneNumber, String ramqNumber) {
+        this.id = id;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        this.phoneNumber = phoneNumber;
+        this.ramqNumber = ramqNumber;
+    }
+
     public String getId() {
         return id;
     }

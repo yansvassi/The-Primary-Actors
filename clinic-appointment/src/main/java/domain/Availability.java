@@ -22,6 +22,15 @@ public class Availability {
         this.status = AvailabilityStatus.AVAILABLE;
     }
 
+    public Availability(String id, HealthcareProfessional professional, LocalDate date, LocalTime startTime, LocalTime endTime, AvailabilityStatus status) {
+        this.id = id;
+        this.professional = professional;
+        this.date = date;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.status = status;
+    }
+
     public String getId() {
         return id;
     }

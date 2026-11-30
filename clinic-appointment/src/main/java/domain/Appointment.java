@@ -22,6 +22,15 @@ public class Appointment {
         this.endTime = endTime;
     }
 
+    public Appointment(String id, HealthcareProfessional professional, Patient patient, LocalDate date, LocalTime startTime, LocalTime endTime) {
+        this.id = id;
+        this.professional = professional;
+        this.patient = patient;
+        this.date = date;
+        this.startTime = startTime;
+        this.endTime = endTime;
+    }
+
     public String getId() {
         return id;
     }
