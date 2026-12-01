@@ -85,6 +85,10 @@ public class AppointmentMapper {
         }
     }
 
+    public List<Appointment> findAll() {
+        return findMany("SELECT * FROM appointment ORDER BY date, start_time");
+    }
+
     /** Appointments for a professional on or after fromDate (used by the iCal export). */
     public List<Appointment> findByProfessional(String professionalId, LocalDate fromDate) {
         return findMany("SELECT * FROM appointment WHERE professional_id = ? AND date >= ? ORDER BY date, start_time",

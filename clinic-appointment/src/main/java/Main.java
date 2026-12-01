@@ -1,10 +1,24 @@
 import db.Database;
+import domain.Appointment;
+import domain.Availability;
+import domain.HealthcareProfessional;
+import domain.MedicalSpecialty;
+import domain.Patient;
+import domain.RecurrenceFrequency;
 import mapper.*;
 import service.*;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Scanner;
+import java.util.Set;
+import java.util.stream.Collectors;
+
 /**
  * Entry point of the clinic app. Run from clinic-appointment/:  mvn clean compile exec:java
- * Only setup and wiring lives here; the console UI does the rest.
  * (The automated checks live in SmokeTest.)
  */
 public class Main {
@@ -31,7 +45,153 @@ public class Main {
         }
         System.out.println("Clinic app ready: " + availabilities.findAll().size() + " availabilities in clinic.db");
 
-        // TODO (console UI): start it here, e.g.
-        // new ConsoleUI(bookingService, availabilityService, ...).start();
+        Scanner scanner = new Scanner(System.in);
+        boolean running = true;
+        while (running) {
+            System.out.println();
+            System.out.println("1. Search availability");
+            System.out.println("2. Make availability");
+            System.out.println("3. Book an appointment");
+            System.out.println("4. Export availabilities to CSV");
+            System.out.println("5. Export appointments to CSV");
+            System.out.println("0. Exit");
+            System.out.print("Choose an option: ");
+
+            String choice = scanner.nextLine().trim();
+            switch (choice) {
+                case "1" -> searchAvailability(scanner, availabilityService);
+                case "2" -> makeAvailability(scanner, availabilityService, professionals);
+                case "3" -> bookAppointment(scanner, availabilityService, bookingService, patients);
+                case "4" -> exportAvailabilities(scanner, availabilities);
+                case "5" -> exportAppointments(scanner, appointments);
+                case "0" -> running = false;
+                default -> System.out.println("Not a valid option.");
+            }
+        }
+        scanner.close();
+    }
+
+    private static void searchAvailability(Scanner scanner, AvailabilityService availabilityService) {
+        System.out.print("Specialty (blank for any): ");
+        String specialty = scanner.nextLine().trim();
+        System.out.print("From date, YYYY-MM-DD (blank for none): ");
+        String fromInput = scanner.nextLine().trim();
+        System.out.print("To date, YYYY-MM-DD (blank for none): ");
+        String toInput = scanner.nextLine().trim();
+
+        LocalDate fromDate = fromInput.isEmpty() ? null : LocalDate.parse(fromInput);
+        LocalDate toDate = toInput.isEmpty() ? null : LocalDate.parse(toInput);
+
+        List<Availability> results = availabilityService.searchAvailability(
+                null, specialty.isEmpty() ? null : specialty, fromDate, toDate);
+
+        if (results.isEmpty()) {
+            System.out.println("No matching availability found.");
+        } else {
+            results.forEach(System.out::println);
+        }
+    }
+
+    private static void makeAvailability(Scanner scanner, AvailabilityService availabilityService,
+            HealthcareProfessionalMapper professionals) {
+        System.out.print("Professional's full name: ");
+        String name = scanner.nextLine().trim();
+        System.out.print("Specialty: ");
+        String specialtyName = scanner.nextLine().trim();
+
+        HealthcareProfessional professional = professionals.findByNameAndSpecialty(name, specialtyName).orElse(null);
+        if (professional == null) {
+            System.out.print("No such professional on file. Title (e.g. Dr): ");
+            String title = scanner.nextLine().trim();
+            professional = professionals.save(new HealthcareProfessional(name, title, new MedicalSpecialty(specialtyName)));
+        }
+
+        System.out.print("Start date, YYYY-MM-DD: ");
+        LocalDate startDate = LocalDate.parse(scanner.nextLine().trim());
+        System.out.print("End date, YYYY-MM-DD: ");
+        LocalDate endDate = LocalDate.parse(scanner.nextLine().trim());
+
+        System.out.print("Recurrence, WEEKLY or MONTHLY: ");
+        RecurrenceFrequency frequency = RecurrenceFrequency.valueOf(scanner.nextLine().trim().toUpperCase());
+
+        Set<DayOfWeek> daysOfWeek = null;
+        Integer dayOfMonth = null;
+        if (frequency == RecurrenceFrequency.WEEKLY) {
+            System.out.print("Days of week, comma-separated (e.g. MONDAY,WEDNESDAY): ");
+            daysOfWeek = Arrays.stream(scanner.nextLine().trim().toUpperCase().split(","))
+                    .map(DayOfWeek::valueOf)
+                    .collect(Collectors.toSet());
+        } else {
+            System.out.print("Day of month, 1-31: ");
+            dayOfMonth = Integer.parseInt(scanner.nextLine().trim());
+        }
+
+        System.out.print("Start time, HH:MM: ");
+        LocalTime startTime = LocalTime.parse(scanner.nextLine().trim());
+        System.out.print("End time, HH:MM: ");
+        LocalTime endTime = LocalTime.parse(scanner.nextLine().trim());
+
+        List<Availability> created = availabilityService.makeAvailability(
+                professional, startDate, endDate, frequency, daysOfWeek, dayOfMonth, startTime, endTime);
+        System.out.println("Created " + created.size() + " availability slot(s).");
+    }
+
+    private static void bookAppointment(Scanner scanner, AvailabilityService availabilityService,
+            BookingService bookingService, PatientMapper patients) {
+        System.out.print("Specialty (blank for any): ");
+        String specialty = scanner.nextLine().trim();
+
+        List<Availability> results = availabilityService.searchAvailability(
+                null, specialty.isEmpty() ? null : specialty, null, null);
+        if (results.isEmpty()) {
+            System.out.println("No matching availability found.");
+            return;
+        }
+        for (int i = 0; i < results.size(); i++) {
+            System.out.println((i + 1) + ". " + results.get(i));
+        }
+        System.out.print("Pick a slot number (0 to cancel): ");
+        int slotChoice = Integer.parseInt(scanner.nextLine().trim());
+        if (slotChoice == 0) {
+            return;
+        }
+        Availability selected = results.get(slotChoice - 1);
+
+        System.out.print("Patient RAMQ number (blank if none): ");
+        String ramq = scanner.nextLine().trim();
+        Patient patient = ramq.isEmpty() ? null : patients.findByRamq(ramq).orElse(null);
+
+        if (patient != null) {
+            System.out.println("Found existing patient: " + patient.getFirstName() + " " + patient.getLastName());
+        } else {
+            System.out.print("First name: ");
+            String firstName = scanner.nextLine().trim();
+            System.out.print("Last name: ");
+            String lastName = scanner.nextLine().trim();
+            System.out.print("Phone number: ");
+            String phone = scanner.nextLine().trim();
+            patient = new Patient(firstName, lastName, phone, ramq.isEmpty() ? null : ramq);
+        }
+
+        try {
+            Appointment appointment = bookingService.bookAppointment(patient, selected.getId());
+            System.out.println("Booked: " + appointment);
+        } catch (SlotUnavailableException | DuplicateAppointmentException e) {
+            System.out.println("Could not book: " + e.getMessage());
+        }
+    }
+
+    private static void exportAvailabilities(Scanner scanner, AvailabilityMapper availabilities) throws Exception {
+        System.out.print("Export to file (e.g. availabilities-export.csv): ");
+        String filePath = scanner.nextLine().trim();
+        AvailabilitiesCSV.exportCSV(filePath, availabilities.findAll());
+        System.out.println("Exported to " + filePath);
+    }
+
+    private static void exportAppointments(Scanner scanner, AppointmentMapper appointments) throws Exception {
+        System.out.print("Export to file (e.g. appointments-export.csv): ");
+        String filePath = scanner.nextLine().trim();
+        AppointmentsCSV.exportCSV(filePath, appointments.findAll());
+        System.out.println("Exported to " + filePath);
     }
 }
