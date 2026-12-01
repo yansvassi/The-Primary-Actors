@@ -54,6 +54,8 @@ public class Main {
             System.out.println("3. Book an appointment");
             System.out.println("4. Export availabilities to CSV");
             System.out.println("5. Export appointments to CSV");
+            System.out.println("6. Show all availabilities");
+            System.out.println("7. Show all appointments");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -64,6 +66,8 @@ public class Main {
                 case "3" -> bookAppointment(scanner, availabilityService, bookingService, patients, specialties);
                 case "4" -> exportAvailabilities(scanner, availabilities);
                 case "5" -> exportAppointments(scanner, appointments);
+                case "6" -> printAvailabilities(availabilities.findAll());
+                case "7" -> printAppointments(appointments.findAll());
                 case "0" -> running = false;
                 default -> System.out.println("Not a valid option.");
             }
@@ -193,6 +197,24 @@ public class Main {
         } catch (SlotUnavailableException | DuplicateAppointmentException e) {
             System.out.println("Could not book: " + e.getMessage());
         }
+    }
+
+    private static void printAppointments(List<Appointment> appointmentsList) {
+        if (appointmentsList.isEmpty()) {
+            System.out.println("No appointments found.");
+            return;
+        }
+        System.out.println("Found " + appointmentsList.size() + " " + (appointmentsList.size() == 1 ? "appointment" : "appointments") + ":");
+        for (int i = 0; i < appointmentsList.size(); i++) {
+            System.out.println("  " + (i + 1) + ". " + formatAppointment(appointmentsList.get(i)));
+        }
+    }
+
+    private static String formatAppointment(Appointment a) {
+        return a.getProfessional().getTitle() + " " + a.getProfessional().getName()
+                + " — " + a.getProfessional().getSpecialty().getName()
+                + " — " + a.getDate() + ", " + a.getStartTime() + "-" + a.getEndTime()
+                + " — patient: " + a.getPatient().getFirstName() + " " + a.getPatient().getLastName();
     }
 
     private static void printSpecialties(MedicalSpecialtyMapper specialties) {
