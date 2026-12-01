@@ -7,7 +7,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -49,6 +51,22 @@ public class MedicalSpecialtyMapper {
 
     public Optional<MedicalSpecialty> findByName(String name) {
         return findOne("SELECT id, name FROM medical_specialty WHERE name = ? COLLATE NOCASE", name);
+    }
+
+    public List<MedicalSpecialty> findAll() {
+        String sql = "SELECT id, name FROM medical_specialty ORDER BY name";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                List<MedicalSpecialty> result = new ArrayList<>();
+                while (rs.next()) {
+                    result.add(load(rs));
+                }
+                return result;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load specialties", e);
+        }
     }
 
     private Optional<MedicalSpecialty> findOne(String sql, String param) {

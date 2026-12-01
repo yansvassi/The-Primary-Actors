@@ -59,9 +59,9 @@ public class Main {
 
             String choice = scanner.nextLine().trim();
             switch (choice) {
-                case "1" -> searchAvailability(scanner, availabilityService);
+                case "1" -> searchAvailability(scanner, availabilityService, specialties);
                 case "2" -> makeAvailability(scanner, availabilityService, professionals);
-                case "3" -> bookAppointment(scanner, availabilityService, bookingService, patients);
+                case "3" -> bookAppointment(scanner, availabilityService, bookingService, patients, specialties);
                 case "4" -> exportAvailabilities(scanner, availabilities);
                 case "5" -> exportAppointments(scanner, appointments);
                 case "0" -> running = false;
@@ -71,7 +71,9 @@ public class Main {
         scanner.close();
     }
 
-    private static void searchAvailability(Scanner scanner, AvailabilityService availabilityService) {
+    private static void searchAvailability(Scanner scanner, AvailabilityService availabilityService,
+            MedicalSpecialtyMapper specialties) {
+        printSpecialties(specialties);
         System.out.print("Specialty (blank for any): ");
         String specialty = scanner.nextLine().trim();
         System.out.print("From date, YYYY-MM-DD (blank for none): ");
@@ -85,11 +87,24 @@ public class Main {
         List<Availability> results = availabilityService.searchAvailability(
                 null, specialty.isEmpty() ? null : specialty, fromDate, toDate);
 
+        printAvailabilities(results);
+    }
+
+    private static void printAvailabilities(List<Availability> results) {
         if (results.isEmpty()) {
             System.out.println("No matching availability found.");
-        } else {
-            results.forEach(System.out::println);
+            return;
         }
+        System.out.println("Found " + results.size() + " matching " + (results.size() == 1 ? "availability" : "availabilities") + ":");
+        for (int i = 0; i < results.size(); i++) {
+            System.out.println("  " + (i + 1) + ". " + formatAvailability(results.get(i)));
+        }
+    }
+
+    private static String formatAvailability(Availability a) {
+        return a.getProfessional().getTitle() + " " + a.getProfessional().getName()
+                + " — " + a.getProfessional().getSpecialty().getName()
+                + " — " + a.getDate() + ", " + a.getStartTime() + "-" + a.getEndTime();
     }
 
     private static void makeAvailability(Scanner scanner, AvailabilityService availabilityService,
@@ -137,7 +152,8 @@ public class Main {
     }
 
     private static void bookAppointment(Scanner scanner, AvailabilityService availabilityService,
-            BookingService bookingService, PatientMapper patients) {
+            BookingService bookingService, PatientMapper patients, MedicalSpecialtyMapper specialties) {
+        printSpecialties(specialties);
         System.out.print("Specialty (blank for any): ");
         String specialty = scanner.nextLine().trim();
 
@@ -147,9 +163,7 @@ public class Main {
             System.out.println("No matching availability found.");
             return;
         }
-        for (int i = 0; i < results.size(); i++) {
-            System.out.println((i + 1) + ". " + results.get(i));
-        }
+        printAvailabilities(results);
         System.out.print("Pick a slot number (0 to cancel): ");
         int slotChoice = Integer.parseInt(scanner.nextLine().trim());
         if (slotChoice == 0) {
@@ -157,7 +171,7 @@ public class Main {
         }
         Availability selected = results.get(slotChoice - 1);
 
-        System.out.print("Patient RAMQ number (blank if none): ");
+        System.out.print("Patient RAMQ number, e.g. ABCD000000000 (blank if none): ");
         String ramq = scanner.nextLine().trim();
         Patient patient = ramq.isEmpty() ? null : patients.findByRamq(ramq).orElse(null);
 
@@ -179,6 +193,11 @@ public class Main {
         } catch (SlotUnavailableException | DuplicateAppointmentException e) {
             System.out.println("Could not book: " + e.getMessage());
         }
+    }
+
+    private static void printSpecialties(MedicalSpecialtyMapper specialties) {
+        System.out.println("Available specialties: "
+                + specialties.findAll().stream().map(MedicalSpecialty::getName).collect(Collectors.joining(", ")));
     }
 
     private static void exportAvailabilities(Scanner scanner, AvailabilityMapper availabilities) throws Exception {
