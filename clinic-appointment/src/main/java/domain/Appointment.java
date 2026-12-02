@@ -73,14 +73,6 @@ public class Appointment {
         return additionalNotes;
     }
 
-    /**
-     * Set additional notes
-     * @param additionalNotes Additional notes provided
-     */
-    public void setAdditionalNotes(String additionalNotes) {
-        this.additionalNotes = additionalNotes;
-    }
-    
     public AppointmentStatus getStatus() {
         return status;
     }
