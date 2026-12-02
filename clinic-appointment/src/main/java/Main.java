@@ -5,6 +5,8 @@ import domain.HealthcareProfessional;
 import domain.MedicalSpecialty;
 import domain.Patient;
 import domain.RecurrenceFrequency;
+import domain.ReferralType;
+import gateway.iCal4JGateway;
 import mapper.*;
 import service.*;
 
@@ -37,6 +39,7 @@ public class Main {
 
         AvailabilityService availabilityService = new AvailabilityService(availabilities);
         BookingService bookingService = new BookingService(availabilities, appointments, patients, referrals);
+        ExportService exportService = new ExportService(appointments, new iCal4JGateway());
 
         // First run only: fill the empty database from the CSV
         if (availabilities.findAll().isEmpty()) {
@@ -56,6 +59,7 @@ public class Main {
             System.out.println("5. Export appointments to CSV");
             System.out.println("6. Show all availabilities");
             System.out.println("7. Show all appointments");
+            System.out.println("8. Export appointments to iCal (.ics)");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -68,6 +72,7 @@ public class Main {
                 case "5" -> exportAppointments(scanner, appointments);
                 case "6" -> printAvailabilities(availabilities.findAll());
                 case "7" -> printAppointments(appointments.findAll());
+                case "8" -> exportToICal(scanner, exportService, professionals, patients);
                 case "0" -> running = false;
                 default -> System.out.println("Not a valid option.");
             }
@@ -249,5 +254,55 @@ public class Main {
         String filePath = scanner.nextLine().trim();
         AppointmentsCSV.exportCSV(filePath, appointments.findAll());
         System.out.println("Exported to " + filePath);
+    }
+
+    private static void exportToICal(Scanner scanner, ExportService exportService,
+            HealthcareProfessionalMapper professionals, PatientMapper patients) {
+        System.out.println("Export by: 1. Professional  2. Patient  3. Referral type");
+        System.out.print("Choose an option: ");
+        String choice = scanner.nextLine().trim();
+
+        System.out.print("Start date, YYYY-MM-DD (blank for today): ");
+        String startInput = scanner.nextLine().trim();
+        LocalDate startDate = startInput.isEmpty() ? null : LocalDate.parse(startInput);
+
+        System.out.print("Export to file, no extension (e.g. export): ");
+        String filePath = scanner.nextLine().trim();
+
+        String result;
+        switch (choice) {
+            case "1" -> {
+                System.out.print("Professional's full name: ");
+                String name = scanner.nextLine().trim();
+                System.out.print("Specialty: ");
+                String specialtyName = scanner.nextLine().trim();
+                HealthcareProfessional professional = professionals.findByNameAndSpecialty(name, specialtyName).orElse(null);
+                if (professional == null) {
+                    System.out.println("No such professional on file.");
+                    return;
+                }
+                result = exportService.exportProfessionalCalendar(professional.getId(), startDate, filePath);
+            }
+            case "2" -> {
+                System.out.print("Patient RAMQ number, e.g. ABCD000000000: ");
+                String ramq = scanner.nextLine().trim();
+                Patient patient = patients.findByRamq(ramq).orElse(null);
+                if (patient == null) {
+                    System.out.println("No such patient on file.");
+                    return;
+                }
+                result = exportService.exportPatientCalendar(patient.getId(), startDate, filePath);
+            }
+            case "3" -> {
+                System.out.print("Referral type, NONE or SPECIALIST: ");
+                ReferralType referralType = ReferralType.valueOf(scanner.nextLine().trim().toUpperCase());
+                result = exportService.exportReferralTypeCalendar(referralType, startDate, filePath);
+            }
+            default -> {
+                System.out.println("Not a valid option.");
+                return;
+            }
+        }
+        System.out.println(result);
     }
 }
