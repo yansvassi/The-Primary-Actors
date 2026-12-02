@@ -35,9 +35,10 @@ public class Database {
             for (String sql : schema.split(";")) {
                 if (!sql.isBlank()) s.execute(sql);
             }
-            // CREATE TABLE IF NOT EXISTS skips tables that already exist, so columns added
-            // to schema.sql later have to be added to old database files here.
-            addColumnIfMissing(conn, "appointment", "arrival_time", "TEXT");
+            // older clinic.db files were created before these columns existed
+            addColumnIfMissing(conn, "referral", "clinical_reason", "TEXT");
+            addColumnIfMissing(conn, "referral", "priority", "TEXT");
+            addColumnIfMissing(conn, "referral", "status", "TEXT NOT NULL DEFAULT 'PENDING'");
         }
     }
 

@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS referral (
   requested_specialty_id    TEXT REFERENCES medical_specialty(id),
   requested_professional_id TEXT REFERENCES clinic_staff(id),
   referral_type             TEXT NOT NULL,
+  clinical_reason           TEXT,
+  priority                  TEXT,
+  status                    TEXT NOT NULL DEFAULT 'PENDING',
   CHECK (requested_specialty_id IS NOT NULL OR requested_professional_id IS NOT NULL)
 );
 
@@ -51,7 +54,6 @@ CREATE TABLE IF NOT EXISTS appointment (
   end_time         TEXT NOT NULL,
   status           TEXT NOT NULL,          -- BOOKED | ARRIVED | CANCELLED | COMPLETED
   additional_notes TEXT,
-  arrival_time     TEXT,                   -- '2026-11-02T08:55', null until the patient checks in
   CHECK (start_time < end_time)
 );
 
