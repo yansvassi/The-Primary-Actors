@@ -49,8 +49,9 @@ CREATE TABLE IF NOT EXISTS appointment (
   date             TEXT NOT NULL,
   start_time       TEXT NOT NULL,
   end_time         TEXT NOT NULL,
-  status           TEXT NOT NULL,          -- BOOKED | CANCELLED | COMPLETED
+  status           TEXT NOT NULL,          -- BOOKED | ARRIVED | CANCELLED | COMPLETED
   additional_notes TEXT,
+  arrival_time     TEXT,                   -- '2026-11-02T08:55', null until the patient checks in
   CHECK (start_time < end_time)
 );
 
