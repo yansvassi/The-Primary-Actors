@@ -53,9 +53,8 @@ public class iCal4JGateway implements CalendarGateway {
             calendar.add(vEvent);
         }
 
-        try {
+        try (FileOutputStream out = new FileOutputStream(filePath + ".ics")) {
             // Write the calendar to a .ics file
-            FileOutputStream out = new FileOutputStream(filePath + ".ics");
             new CalendarOutputter().output(calendar, out);
             out.close();
         } catch (IOException e) {
