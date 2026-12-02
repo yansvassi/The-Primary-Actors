@@ -58,13 +58,13 @@ public class ExportService {
      * @param startDate start date of when the appointments to export
      * @param filePath  file to export to
      */
-    public String exportPatientCalendar(String patiendId, LocalDate startDate, String filepath) {
+    public String exportPatientCalendar(String patientId, LocalDate startDate, String filepath) {
         // If no start date is given then use the current date
         LocalDate fromDate = startDate != null ? startDate : LocalDate.now();
 
         List<CalendarEvent> events = new ArrayList<>();
 
-        for (Appointment apt : appointmentMapper.findByPatient(patiendId, fromDate)) {
+        for (Appointment apt : appointmentMapper.findByPatient(patientId, fromDate)) {
             events.add(new CalendarEvent("Appointment with " + apt.getProfessional().getName(),
                     apt.getDate(), apt.getStartTime(), apt.getEndTime()));
         }
@@ -78,10 +78,13 @@ public class ExportService {
      * @param startDate    start date of when the appointments to export
      * @param filePath     file to export to
     */
-    public String exportReferralTypeCalendar(ReferralType referralType, String filepath) {
+    public String exportReferralTypeCalendar(ReferralType referralType, LocalDate startDate, String filepath) {
+        // If no start date is given, then use the current date
+        LocalDate fromDate = startDate != null ? startDate : LocalDate.now();
+
         List<CalendarEvent> events = new ArrayList<>();
 
-        for (Appointment apt : appointmentMapper.findByReferralType(referralType)) {
+        for (Appointment apt : appointmentMapper.findByReferralType(referralType, fromDate)) {
             events.add(new CalendarEvent("Appointment with " +
                     apt.getProfessional().getName(),
                     apt.getDate(), apt.getStartTime(), apt.getEndTime()));

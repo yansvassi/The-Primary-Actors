@@ -1,6 +1,7 @@
 package gateway;
 
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -56,8 +57,11 @@ public class iCal4JGateway implements CalendarGateway {
             // Write the calendar to a .ics file
             FileOutputStream out = new FileOutputStream(filePath + ".ics");
             new CalendarOutputter().output(calendar, out);
+            out.close();
+        } catch (IOException e) {
+            return "Error exporting calendar: " + e.getMessage() + ". Please try again.";
         } catch (Exception e) {
-            return "Error exporting calendar. Please try again.";
+            return "Error exporting calendar: " + e.getMessage() + ". Please try again.";
         }
 
         return "Calendar exported to " + filePath + ".ics";
