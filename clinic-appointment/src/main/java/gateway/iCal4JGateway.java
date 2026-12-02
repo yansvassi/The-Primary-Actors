@@ -29,6 +29,10 @@ public class iCal4JGateway implements CalendarGateway {
      */
     @Override
     public String export(List<CalendarEvent> events, String filePath) {
+        // Doesn't create a calendar if there are no events to export
+        if(events.isEmpty()) {
+            return "No appointments to export. No calendar was created";
+        }
         // Create an empty iCalendar object
         Calendar calendar = new Calendar();
         calendar.add(new ProdId("-//Clinic Appointment Tracking//EN"));
@@ -49,14 +53,14 @@ public class iCal4JGateway implements CalendarGateway {
         }
 
         try {
-            // Write the calendar to a file
-            FileOutputStream out = new FileOutputStream(filePath);
+            // Write the calendar to a .ics file
+            FileOutputStream out = new FileOutputStream(filePath + ".ics");
             new CalendarOutputter().output(calendar, out);
         } catch (Exception e) {
-            throw new RuntimeException("Error exporting calendar");
+            return "Error exporting calendar. Please try again.";
         }
 
-        return filePath;
+        return "Calendar exported to " + filePath + ".ics";
     }
 
     /**

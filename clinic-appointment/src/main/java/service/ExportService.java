@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import domain.Appointment;
+import domain.ReferralType;
 import gateway.CalendarEvent;
 import gateway.CalendarGateway;
 import mapper.AppointmentMapper;
@@ -15,8 +16,8 @@ import mapper.AppointmentMapper;
  * calls the CalendarGateway to export the appointments to a .ics file.
  */
 public class ExportService {
-    private final AppointmentMapper appointmentMapper;
-    private final CalendarGateway calendarGateway;
+    private final AppointmentMapper appointmentMapper;      /* Mapper to retrieve appointments */
+    private final CalendarGateway calendarGateway;          /* Gateway to export calendar files */
 
     /**
      * Constructor for the ExportService.
@@ -76,19 +77,15 @@ public class ExportService {
      * @param referralType Type of the referral
      * @param startDate    start date of when the appointments to export
      * @param filePath     file to export to
-     */
-    // public String exportReferralTypeCalendar(String referralType, LocalDate
-    // startDate, String filepath) {
-    // LocalDate fromDate = startDate != null ? startDate: LocalDate.now();
+    */
+    public String exportReferralTypeCalendar(ReferralType referralType, String filepath) {
+        List<CalendarEvent> events = new ArrayList<>();
 
-    // List<CalendarEvent> events = new ArrayList<>();
-
-    // for(Appointment apt: appointmentMapper.findByReferralType(referralType,
-    // fromDate)) {
-    // events.add(new CalendarEvent("Appointment with " +
-    // apt.getProfessional().getName(),
-    // apt.getDate(), apt.getStartTime(), apt.getEndTime()));
-    // }
-    // return calendarGateway.export(events, filepath);
-    // }
+        for (Appointment apt : appointmentMapper.findByReferralType(referralType)) {
+            events.add(new CalendarEvent("Appointment with " +
+                    apt.getProfessional().getName(),
+                    apt.getDate(), apt.getStartTime(), apt.getEndTime()));
+        }
+        return calendarGateway.export(events, filepath);
+    }
 }
