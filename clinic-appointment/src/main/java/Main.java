@@ -60,6 +60,8 @@ public class Main {
             System.out.println("6. Show all availabilities");
             System.out.println("7. Show all appointments");
             System.out.println("8. Export appointments to iCal (.ics)");
+            System.out.println("9. Close an appointment");
+            System.out.println("10. Cancel an appointment");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
@@ -73,6 +75,8 @@ public class Main {
                 case "6" -> printAvailabilities(availabilities.findAll());
                 case "7" -> printAppointments(appointments.findAll());
                 case "8" -> exportToICal(scanner, exportService, professionals, patients);
+                case "9" -> closeAppointment(scanner, appointments);
+                case "10" -> cancelAppointment(scanner, appointments);
                 case "0" -> running = false;
                 default -> System.out.println("Not a valid option.");
             }
@@ -231,10 +235,15 @@ public class Main {
     }
 
     private static String formatAppointment(Appointment a) {
+        String notes = a.getAdditionalNotes() == null || a.getAdditionalNotes().isEmpty()
+                ? "" : " — notes: " + a.getAdditionalNotes();
         return a.getProfessional().getTitle() + " " + a.getProfessional().getName()
                 + " — " + a.getProfessional().getSpecialty().getName()
                 + " — " + a.getDate() + ", " + a.getStartTime() + "-" + a.getEndTime()
-                + " — patient: " + a.getPatient().getFirstName() + " " + a.getPatient().getLastName();
+                + " — patient: " + a.getPatient().getFirstName() + " " + a.getPatient().getLastName()
+                + " — status: " + a.getStatus()
+                + notes
+                + " — id: " + a.getId();
     }
 
     private static void printSpecialties(MedicalSpecialtyMapper specialties) {
@@ -304,5 +313,43 @@ public class Main {
             }
         }
         System.out.println(result);
+    }
+
+    private static void closeAppointment(Scanner scanner, AppointmentMapper appointments) {
+        System.out.print("Appointment id: ");
+        String appointmentId = scanner.nextLine().trim();
+        System.out.print("Additional notes: ");
+        String notes = scanner.nextLine().trim();
+
+        Appointment appointment = appointments.findById(appointmentId).orElse(null);
+        if (appointment == null) {
+            System.out.println("Could not close: no appointment with id " + appointmentId);
+            return;
+        }
+        try {
+            appointment.complete(notes);
+            appointments.save(appointment);
+            System.out.println("Closed: " + appointment);
+        } catch (IllegalStateException e) {
+            System.out.println("Could not close: " + e.getMessage());
+        }
+    }
+
+    private static void cancelAppointment(Scanner scanner, AppointmentMapper appointments) {
+        System.out.print("Appointment id: ");
+        String appointmentId = scanner.nextLine().trim();
+
+        Appointment appointment = appointments.findById(appointmentId).orElse(null);
+        if (appointment == null) {
+            System.out.println("Could not cancel: no appointment with id " + appointmentId);
+            return;
+        }
+        try {
+            appointment.cancel();
+            appointments.save(appointment);
+            System.out.println("Cancelled: " + appointment);
+        } catch (IllegalStateException e) {
+            System.out.println("Could not cancel: " + e.getMessage());
+        }
     }
 }
