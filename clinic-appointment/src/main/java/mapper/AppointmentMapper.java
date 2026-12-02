@@ -2,6 +2,7 @@ package mapper;
 
 import db.Database;
 import domain.Appointment;
+import domain.AppointmentStatus;
 import domain.HealthcareProfessional;
 import domain.Patient;
 import domain.Referral;
@@ -36,7 +37,7 @@ public class AppointmentMapper {
     public Appointment save(Appointment appointment) {
         String sql = """
         INSERT INTO appointment (id, professional_id, patient_id, date, start_time, end_time, status, referral_id)
-        VALUES (?, ?, ?, ?, ?, ?, 'BOOKED', ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             date        = excluded.date,
             start_time  = excluded.start_time,
@@ -51,7 +52,8 @@ public class AppointmentMapper {
             ps.setString(4, appointment.getDate().toString());
             ps.setString(5, appointment.getStartTime().toString());
             ps.setString(6, appointment.getEndTime().toString());
-            ps.setString(7, appointment.getReferral() == null ? null : appointment.getReferral().getId());
+            ps.setString(7, appointment.getStatus().name());
+            ps.setString(8, appointment.getReferral() == null ? null : appointment.getReferral().getId());
             ps.executeUpdate();
             identityMap.put(appointment.getId(), appointment);   // saved objects count as "loaded" too
             return appointment;
@@ -123,7 +125,8 @@ public class AppointmentMapper {
                 LocalDate.parse(rs.getString("date")),
                 LocalTime.parse(rs.getString("start_time")),
                 LocalTime.parse(rs.getString("end_time")),
-                referral);
+                referral,
+                AppointmentStatus.valueOf(rs.getString("status")));
         identityMap.put(id, appointment);
         return appointment;
     }

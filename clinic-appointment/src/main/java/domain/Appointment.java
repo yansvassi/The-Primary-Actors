@@ -13,20 +13,21 @@ public class Appointment {
     private final LocalTime startTime;
     private final LocalTime endTime;
     private final Referral referral;
+    private AppointmentStatus status;
 
     public Appointment(HealthcareProfessional professional, Patient patient, LocalDate date, LocalTime startTime, LocalTime endTime) {
-        this(UUID.randomUUID().toString(), professional, patient, date, startTime, endTime, null);
+        this(UUID.randomUUID().toString(), professional, patient, date, startTime, endTime, null, AppointmentStatus.BOOKED);
     }
 
     public Appointment(HealthcareProfessional professional, Patient patient, LocalDate date, LocalTime startTime, LocalTime endTime, Referral referral) {
-        this(UUID.randomUUID().toString(), professional, patient, date, startTime, endTime, referral);
+        this(UUID.randomUUID().toString(), professional, patient, date, startTime, endTime, referral, AppointmentStatus.BOOKED);
     }
 
     public Appointment(String id, HealthcareProfessional professional, Patient patient, LocalDate date, LocalTime startTime, LocalTime endTime) {
-        this(id, professional, patient, date, startTime, endTime, null);
+        this(id, professional, patient, date, startTime, endTime, null, AppointmentStatus.BOOKED);
     }
 
-    public Appointment(String id, HealthcareProfessional professional, Patient patient, LocalDate date, LocalTime startTime, LocalTime endTime, Referral referral) {
+    public Appointment(String id, HealthcareProfessional professional, Patient patient, LocalDate date, LocalTime startTime, LocalTime endTime, Referral referral, AppointmentStatus status) {
         this.id = id;
         this.professional = professional;
         this.patient = patient;
@@ -34,6 +35,7 @@ public class Appointment {
         this.startTime = startTime;
         this.endTime = endTime;
         this.referral = referral;
+        this.status = status;
     }
 
     public String getId() {
@@ -63,6 +65,21 @@ public class Appointment {
     /** Null when the appointment was not booked from a referral. */
     public Referral getReferral() {
         return referral;
+    }
+
+    public AppointmentStatus getStatus() {
+        return status;
+    }
+
+    public boolean isCancelled() {
+        return status == AppointmentStatus.CANCELLED;
+    }
+
+    public void cancel() {
+        if (status == AppointmentStatus.COMPLETED) {
+            throw new IllegalStateException("Cannot cancel completed appointment " + id);
+        }
+        status = AppointmentStatus.CANCELLED;
     }
 
     @Override
