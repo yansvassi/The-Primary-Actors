@@ -13,6 +13,7 @@ public class Appointment {
     private final LocalTime startTime;
     private final LocalTime endTime;
     private final Referral referral;
+    private String additionalNotes;
 
     public Appointment(HealthcareProfessional professional, Patient patient, LocalDate date, LocalTime startTime, LocalTime endTime) {
         this(UUID.randomUUID().toString(), professional, patient, date, startTime, endTime, null);
@@ -34,6 +35,7 @@ public class Appointment {
         this.startTime = startTime;
         this.endTime = endTime;
         this.referral = referral;
+        this.additionalNotes = "";
     }
 
     public String getId() {
@@ -63,6 +65,14 @@ public class Appointment {
     /** Null when the appointment was not booked from a referral. */
     public Referral getReferral() {
         return referral;
+    }
+
+    public String getAdditionalNotes() {
+        return additionalNotes;
+    }
+
+    public void setAdditionalNotes(String additionalNotes) {
+        this.additionalNotes = additionalNotes;
     }
 
     @Override
