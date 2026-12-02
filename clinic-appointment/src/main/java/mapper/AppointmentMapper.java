@@ -97,6 +97,12 @@ public class AppointmentMapper {
                 patientId, fromDate.toString());
     }
 
+    /** A patient's appointments on a given day (used for registering arrival). */
+    public List<Appointment> findByPatientOnDate(String patientId, LocalDate date) {
+        return findMany("SELECT * FROM appointment WHERE patient_id = ? AND date = ? ORDER BY start_time",
+                patientId, date.toString());
+    }
+
     /** Appointments whose referral has this type. NONE also matches appointments booked without a referral. */
     public List<Appointment> findByReferralType(ReferralType referralType, LocalDate fromDate) {
         String sql = """
