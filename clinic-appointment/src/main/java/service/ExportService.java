@@ -44,6 +44,10 @@ public class ExportService {
         List<CalendarEvent> events = new ArrayList<>();
 
         for (Appointment apt : appointmentMapper.findByProfessional(professionalId, fromDate)) {
+            // Skip cancelled appointments
+            if(apt.isCancelled()) {
+                continue;
+            }
             events.add(new CalendarEvent("Appointment", apt.getDate(), apt.getStartTime(), apt.getEndTime()));
 
         }
@@ -65,6 +69,11 @@ public class ExportService {
         List<CalendarEvent> events = new ArrayList<>();
 
         for (Appointment apt : appointmentMapper.findByPatient(patientId, fromDate)) {
+            // Skip cancelled appointments
+            if(apt.isCancelled()) {
+                continue;
+            }
+
             events.add(new CalendarEvent("Appointment with " + apt.getProfessional().getName(),
                     apt.getDate(), apt.getStartTime(), apt.getEndTime()));
         }
@@ -85,6 +94,11 @@ public class ExportService {
         List<CalendarEvent> events = new ArrayList<>();
 
         for (Appointment apt : appointmentMapper.findByReferralType(referralType, fromDate)) {
+            // Skip cancelled appointments
+            if(apt.isCancelled()) {
+                continue;
+            }
+
             events.add(new CalendarEvent("Appointment with " +
                     apt.getProfessional().getName(),
                     apt.getDate(), apt.getStartTime(), apt.getEndTime()));

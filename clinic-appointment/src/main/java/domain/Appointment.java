@@ -13,6 +13,7 @@ public class Appointment {
     private final LocalTime startTime;
     private final LocalTime endTime;
     private final Referral referral;
+    private String additionalNotes;
     private AppointmentStatus status;
 
     public Appointment(HealthcareProfessional professional, Patient patient, LocalDate date, LocalTime startTime, LocalTime endTime) {
@@ -35,6 +36,7 @@ public class Appointment {
         this.startTime = startTime;
         this.endTime = endTime;
         this.referral = referral;
+        this.additionalNotes = "";
         this.status = status;
     }
 
@@ -67,6 +69,10 @@ public class Appointment {
         return referral;
     }
 
+    public String getAdditionalNotes() {
+        return additionalNotes;
+    }
+
     public AppointmentStatus getStatus() {
         return status;
     }
@@ -80,6 +86,18 @@ public class Appointment {
             throw new IllegalStateException("Cannot cancel completed appointment " + id);
         }
         status = AppointmentStatus.CANCELLED;
+    }
+
+    /**
+     * Complete an appointment and set the additional notes
+     * @param notes Additional notes provided
+     */
+    public void complete(String notes) {
+        if(status != AppointmentStatus.BOOKED) {
+            throw new IllegalStateException("Only a booked appointment can be completed: " + id);
+        }
+        this.additionalNotes = notes == null ? "" : notes;
+        this.status = AppointmentStatus.COMPLETED;
     }
 
     @Override
