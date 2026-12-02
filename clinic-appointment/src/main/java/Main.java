@@ -168,12 +168,27 @@ public class Main {
             return;
         }
         printAvailabilities(results);
-        System.out.print("Pick a slot number (0 to cancel): ");
-        int slotChoice = Integer.parseInt(scanner.nextLine().trim());
-        if (slotChoice == 0) {
+        Availability selected = null;
+        for (int attempt = 1; attempt <= 3 && selected == null; attempt++) {
+            System.out.print("Pick a slot number (0 to cancel): ");
+            try {
+                int slotChoice = Integer.parseInt(scanner.nextLine().trim());
+                if (slotChoice == 0) {
+                    return;
+                }
+                if (slotChoice >= 1 && slotChoice <= results.size()) {
+                    selected = results.get(slotChoice - 1);
+                } else {
+                    System.out.println("That's not one of the listed slots.");
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a number.");
+            }
+        }
+        if (selected == null) {
+            System.out.println("Too many invalid attempts, cancelling.");
             return;
         }
-        Availability selected = results.get(slotChoice - 1);
 
         System.out.print("Patient RAMQ number, e.g. ABCD000000000 (blank if none): ");
         String ramq = scanner.nextLine().trim();
