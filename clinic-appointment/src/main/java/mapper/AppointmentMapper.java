@@ -96,13 +96,14 @@ public class AppointmentMapper {
     }
 
     /** Appointments whose referral has this type. NONE also matches appointments booked without a referral. */
-    public List<Appointment> findByReferralType(ReferralType referralType) {
+    public List<Appointment> findByReferralType(ReferralType referralType, LocalDate fromDate) {
         String sql = """
         SELECT a.* FROM appointment a
         LEFT JOIN referral r ON r.id = a.referral_id
-        WHERE r.referral_type = ? OR (? = 'NONE' AND a.referral_id IS NULL)
+        WHERE (r.referral_type = ? OR (? = 'NONE' AND a.referral_id IS NULL))
+          AND a.date >= ?
         ORDER BY a.date, a.start_time""";
-        return findMany(sql, referralType.name(), referralType.name());
+        return findMany(sql, referralType.name(), referralType.name(), fromDate.toString());
     }
 
     private Appointment load(ResultSet rs) throws SQLException {
