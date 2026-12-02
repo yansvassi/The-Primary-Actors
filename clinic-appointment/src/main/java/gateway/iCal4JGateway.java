@@ -15,8 +15,18 @@ import net.fortuna.ical4j.model.property.immutable.ImmutableCalScale;
 import net.fortuna.ical4j.model.property.immutable.ImmutableVersion;
 import net.fortuna.ical4j.util.RandomUidGenerator;
 
+/**
+ * Uses the iCal4J library to create a calendar and export it to a .ics file.
+ */
 public class iCal4JGateway implements CalendarGateway {
 
+    /**
+     * Export appointments to a calendar file
+     * 
+     * @param events   List of calendar events to export
+     * @param filePath name of the file path to export to
+     * @return file path of the exported calendar file
+     */
     @Override
     public String export(List<CalendarEvent> events, String filePath) {
         // Create an empty iCalendar object
@@ -29,12 +39,11 @@ public class iCal4JGateway implements CalendarGateway {
         RandomUidGenerator uidGenerator = new RandomUidGenerator();
 
         // Create events and add them to the calendar
-        for(CalendarEvent event: events) {
+        for (CalendarEvent event : events) {
             VEvent vEvent = new VEvent(
-                toInstant(event.getDate(), event.getStartTime()),
-                toInstant(event.getDate(), event.getEndTime()),
-                event.getTitle()
-            );
+                    toInstant(event.getDate(), event.getStartTime()),
+                    toInstant(event.getDate(), event.getEndTime()),
+                    event.getTitle());
             vEvent.add(uidGenerator.generateUid());
             calendar.add(vEvent);
         }
@@ -50,8 +59,16 @@ public class iCal4JGateway implements CalendarGateway {
         return filePath;
     }
 
+    /**
+     * Helper method to convert LocalDate and LocalTime to an Instant
+     * This is used for a Calendar object
+     * 
+     * @param date LocalDate of the event
+     * @param time LocalTime of the event
+     * @return Instant of the event
+     */
     private static Instant toInstant(LocalDate date, LocalTime time) {
         return date.atTime(time).atZone(ZoneId.systemDefault()).toInstant();
     }
-    
+
 }
