@@ -74,16 +74,11 @@ public class Appointment {
     }
 
     /**
-     * Set additional notes to a blank string if null or the given value
+     * Set additional notes
      * @param additionalNotes Additional notes provided
      */
     public void setAdditionalNotes(String additionalNotes) {
-        // Additional notes can't be added to a cancelled appointment
-        if (isCancelled()) {
-            throw new IllegalStateException("Can't add notes to a cancelled appointment " + id);
-        }
-
-        this.additionalNotes = additionalNotes == null ? "" : additionalNotes;
+        this.additionalNotes = additionalNotes;
     }
     
     public AppointmentStatus getStatus() {
@@ -99,6 +94,18 @@ public class Appointment {
             throw new IllegalStateException("Cannot cancel completed appointment " + id);
         }
         status = AppointmentStatus.CANCELLED;
+    }
+
+    /**
+     * Complete an appointment and set the additional notes
+     * @param notes Additional notes provided
+     */
+    public void complete(String notes) {
+        if(status != AppointmentStatus.BOOKED) {
+            throw new IllegalStateException("Only a booked appointment can be completed: " + id);
+        }
+        this.additionalNotes = notes == null ? "" : notes;
+        this.status = AppointmentStatus.COMPLETED;
     }
 
     @Override
