@@ -7,7 +7,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -52,6 +54,25 @@ public class PatientMapper {
             return Optional.empty();   // patients without a RAMQ number can't be looked up this way
         }
         return findOne("SELECT * FROM patient WHERE ramq_number = ?", ramqNumber);
+    }
+
+    /** For patients without a RAMQ number. */
+    public List<Patient> findByName(String firstName, String lastName) {
+        String sql = "SELECT * FROM patient WHERE first_name = ? COLLATE NOCASE AND last_name = ? COLLATE NOCASE";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, firstName);
+            ps.setString(2, lastName);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Patient> result = new ArrayList<>();
+                while (rs.next()) {
+                    result.add(load(rs));
+                }
+                return result;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not search patients", e);
+        }
     }
 
     private Patient load(ResultSet rs) throws SQLException {
