@@ -73,8 +73,17 @@ public class Appointment {
         return additionalNotes;
     }
 
+    /**
+     * Set additional notes to a blank string if null or the given value
+     * @param additionalNotes Additional notes provided
+     */
     public void setAdditionalNotes(String additionalNotes) {
-        this.additionalNotes = additionalNotes;
+        // Additional notes can't be added to a cancelled appointment
+        if (isCancelled()) {
+            throw new IllegalStateException("Can't add notes to a cancelled appointment " + id);
+        }
+
+        this.additionalNotes = additionalNotes == null ? "" : additionalNotes;
     }
     
     public AppointmentStatus getStatus() {
