@@ -1,6 +1,6 @@
 # OCL Constraints – Iteration 3
 
-Constraints on the classes of the Iteration 3 UML class diagram.
+Constraints on the classes of the Iteration 3 UML class diagram, written in the notation of the course slides.
 
 ## 1. An appointment ends after it starts
 
@@ -9,27 +9,17 @@ context Appointment
 inv: self.startTime < self.endTime
 ```
 
-## 2. A patient's referrals have unique ids
+## 2. Finding a patient's appointments
 
 ```ocl
-context Patient
-inv: self.refferal -> forAll(r1, r2: Refferal |
-       r1 <> r2 implies r1.id <> r2.id)
-```
-
-## 3. Attaching a referral to an appointment
-
-```ocl
-context Appointment::setReferral(r: Refferal): void
-pre:
-  -- the referral belongs to the patient of this appointment
-  self.patient.refferal -> includes(r)
+context AppointmentMapper::findByPatient(patientId: String, fromDate: LocalDate): List(Appointment)
 post:
-  -- the appointment is authorized by this referral
-  self.refferal = r
+  -- every appointment returned belongs to this patient and is on or after fromDate
+  result -> forAll(a: Appointment |
+       a.patient.id = patientId and a.date >= fromDate)
 ```
 
-## 4. Marking a time slot as booked
+## 3. Marking a time slot as booked
 
 ```ocl
 context Availability::markBooked(): void
@@ -41,17 +31,25 @@ post:
   self.status = AvailabilityStatus::BOOKED
 ```
 
-## 5. Closing an appointment
+## 4. Freeing a time slot
 
 ```ocl
-context Appointment::close(notes: String): void
-pre:
-  -- only a booked appointment can be closed
-  self.status = AppointmentStatus::BOOKED
+context Availability::markAvailable(): void
 post:
-  -- the appointment is completed and keeps the notes
-  self.status = AppointmentStatus::COMPLETED
-  and self.additionalNotes = notes
+  -- the time slot can be booked again
+  self.status = AvailabilityStatus::AVAILABLE
+```
+
+## 5. Cancelling an appointment
+
+```ocl
+context Appointment::cancel(): void
+pre:
+  -- a completed appointment cannot be cancelled
+  self.status <> AppointmentStatus::COMPLETED
+post:
+  -- the appointment is cancelled
+  self.status = AppointmentStatus::CANCELLED
   -- the date and time of the appointment have not changed
   and self.date = self.date@pre
   and self.startTime = self.startTime@pre
