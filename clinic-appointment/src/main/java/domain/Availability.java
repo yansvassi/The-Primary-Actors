@@ -22,7 +22,8 @@ public class Availability {
         this.status = AvailabilityStatus.AVAILABLE;
     }
 
-    public Availability(String id, HealthcareProfessional professional, LocalDate date, LocalTime startTime, LocalTime endTime, AvailabilityStatus status) {
+    public Availability(String id, HealthcareProfessional professional, LocalDate date, LocalTime startTime,
+            LocalTime endTime, AvailabilityStatus status) {
         this.id = id;
         this.professional = professional;
         this.date = date;
@@ -59,8 +60,13 @@ public class Availability {
         this.status = AvailabilityStatus.BOOKED;
     }
 
+    public void markAvailable() {
+        this.status = AvailabilityStatus.AVAILABLE;
+    }
+
     @Override
     public String toString() {
-        return professional.getName() + "," + professional.getTitle() + "," + professional.getSpecialty().getName() + "," + date + "," + startTime + "," + endTime;
+        return professional.getName() + "," + professional.getTitle() + "," + professional.getSpecialty().getName()
+                + "," + date + "," + startTime + "," + endTime;
     }
 }

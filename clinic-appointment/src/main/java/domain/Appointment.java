@@ -91,13 +91,25 @@ public class Appointment {
     /**
      * Complete an appointment and set the additional notes
      * @param notes Additional notes provided
+     * @throws IllegalStateException if the appointment is not booked or arrived
      */
     public void complete(String notes) {
-        if(status != AppointmentStatus.BOOKED) {
-            throw new IllegalStateException("Only a booked appointment can be completed: " + id);
+        if(status != AppointmentStatus.BOOKED && status != AppointmentStatus.ARRIVED) {
+            throw new IllegalStateException("Only a booked or arrived appointment can be completed: " + id);
         }
         this.additionalNotes = notes == null ? "" : notes;
         this.status = AppointmentStatus.COMPLETED;
+    }
+
+    /**
+     * Mark an appointment as arrived
+     * @throws IllegalStateException if the appointment is not booked
+     */
+    public void markArrived() {
+        if(status != AppointmentStatus.BOOKED) {
+            throw new IllegalStateException("Only a booked appointment can be marked as arrived: " + id);
+        }
+        this.status = AppointmentStatus.ARRIVED;
     }
 
     @Override

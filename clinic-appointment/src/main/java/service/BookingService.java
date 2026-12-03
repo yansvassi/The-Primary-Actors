@@ -1,6 +1,7 @@
 package service;
 
 import domain.Appointment;
+import domain.AppointmentStatus;
 import domain.Availability;
 import domain.AvailabilityStatus;
 import domain.Patient;
@@ -10,6 +11,8 @@ import mapper.AvailabilityMapper;
 import mapper.PatientMapper;
 import mapper.ReferralMapper;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 public class BookingService {
@@ -58,6 +61,45 @@ public class BookingService {
                 availability.getEndTime(),
                 referral);
 
+        return appointmentMapper.save(appointment);
+    }
+
+
+    /**
+     * Cancel an appointment and frees the corresponding availability slot
+     * @param appointment Appointment to be cancelled. Must be BOOKED.
+     * @throws IllegalStateException if the appointment is not booked
+     */
+    public void cancelAppointment(Appointment appointment) {
+        Objects.requireNonNull(appointment, "Appointment is required");
+
+        if(appointment.getStatus() != AppointmentStatus.BOOKED) {
+            throw new IllegalStateException("Only booked appointments can be cancelled.");
+        }
+
+        appointment.cancel();
+        appointmentMapper.save(appointment);
+
+        // Free the corresponding availability slot
+        availabilityMapper.findAll().stream()
+            .filter(a -> a.getProfessional().getId().equals(appointment.getProfessional().getId()))
+            .filter(a->a.getDate().equals(appointment.getDate()))
+            .filter(a->a.getStartTime().equals(appointment.getStartTime()))
+            .findFirst()
+            .ifPresent(slot -> {
+                slot.markAvailable();
+                availabilityMapper.save(slot);
+            });
+    }
+
+    public List<Appointment> getTodaysAppointments(String patientId) {
+        return appointmentMapper.findByPatientOnDate(patientId, LocalDate.now());
+    }
+
+    public Appointment registerArrival(String appointmentId) {
+        Appointment appointment = appointmentMapper.findById(appointmentId)
+                .orElseThrow(() -> new IllegalArgumentException("No appointment with id " + appointmentId));
+        appointment.markArrived();
         return appointmentMapper.save(appointment);
     }
 }
