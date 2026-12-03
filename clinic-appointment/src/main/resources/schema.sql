@@ -56,16 +56,3 @@ CREATE TABLE IF NOT EXISTS appointment (
   additional_notes TEXT,
   CHECK (start_time < end_time)
 );
-
-CREATE TABLE IF NOT EXISTS resource (
-  id   TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  type TEXT
-);
-
--- Association Table Mapping (many-to-many)
-CREATE TABLE IF NOT EXISTS appointment_resource (
-  appointment_id TEXT REFERENCES appointment(id),
-  resource_id    TEXT REFERENCES resource(id),
-  PRIMARY KEY (appointment_id, resource_id)
-);
