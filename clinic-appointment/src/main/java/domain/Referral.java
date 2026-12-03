@@ -10,17 +10,32 @@ public class Referral {
     private final MedicalSpecialty requestedSpecialty;
     private final HealthcareProfessional requestedProfessional;
     private final ReferralType referralType;
+    private final String priority;
+    private final ReferralStatus status;
 
     public Referral(Patient patient, HealthcareProfessional referringProfessional,
                     MedicalSpecialty requestedSpecialty, HealthcareProfessional requestedProfessional,
                     ReferralType referralType) {
+        this(patient, referringProfessional, requestedSpecialty, requestedProfessional, referralType, null);
+    }
+
+    public Referral(Patient patient, HealthcareProfessional referringProfessional,
+                    MedicalSpecialty requestedSpecialty, HealthcareProfessional requestedProfessional,
+                    ReferralType referralType, String priority) {
         this(UUID.randomUUID().toString(), patient, referringProfessional,
-                requestedSpecialty, requestedProfessional, referralType);
+                requestedSpecialty, requestedProfessional, referralType, priority, ReferralStatus.PENDING);
     }
 
     public Referral(String id, Patient patient, HealthcareProfessional referringProfessional,
                     MedicalSpecialty requestedSpecialty, HealthcareProfessional requestedProfessional,
                     ReferralType referralType) {
+        this(id, patient, referringProfessional, requestedSpecialty, requestedProfessional, referralType,
+                null, ReferralStatus.PENDING);
+    }
+
+    public Referral(String id, Patient patient, HealthcareProfessional referringProfessional,
+                    MedicalSpecialty requestedSpecialty, HealthcareProfessional requestedProfessional,
+                    ReferralType referralType, String priority, ReferralStatus status) {
         if (requestedSpecialty == null && requestedProfessional == null) {
             throw new IllegalArgumentException("A referral needs a requested specialty or a requested professional");
         }
@@ -30,6 +45,8 @@ public class Referral {
         this.requestedSpecialty = requestedSpecialty;
         this.requestedProfessional = requestedProfessional;
         this.referralType = referralType;
+        this.priority = priority;
+        this.status = status;
     }
 
     public String getId() {
@@ -54,5 +71,14 @@ public class Referral {
 
     public ReferralType getReferralType() {
         return referralType;
+    }
+
+    /** Null when no priority was given. */
+    public String getPriority() {
+        return priority;
+    }
+
+    public ReferralStatus getStatus() {
+        return status;
     }
 }
