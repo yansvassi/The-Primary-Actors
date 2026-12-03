@@ -73,6 +73,11 @@ public class Appointment {
         return additionalNotes;
     }
 
+    /** Used by the mapper when loading. */
+    public void restoreNotes(String notes) {
+        this.additionalNotes = notes == null ? "" : notes;
+    }
+
     public AppointmentStatus getStatus() {
         return status;
     }
