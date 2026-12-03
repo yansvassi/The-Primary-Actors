@@ -94,8 +94,8 @@ public class SmokeTest {
         Appointment referred = bookingService.bookAppointment(emilie, nadia13.getId(), referral);
         check("booking with a referral links the appointment to it", referred.getReferral() == referral);
         check("findByReferralType finds the referred appointment",
-                appointments.findByReferralType(ReferralType.SPECIALIST).equals(List.of(referred)));
-        List<Appointment> noReferral = appointments.findByReferralType(ReferralType.NONE);
+                appointments.findByReferralType(ReferralType.SPECIALIST, LocalDate.of(2026, 1, 1)).equals(List.of(referred)));
+        List<Appointment> noReferral = appointments.findByReferralType(ReferralType.NONE, LocalDate.of(2026, 1, 1));
         check("findByReferralType(NONE) finds appointments booked without a referral",
                 noReferral.contains(arrived) && !noReferral.contains(referred));
         expectError("error: referral with no requested specialty or professional", IllegalArgumentException.class,
