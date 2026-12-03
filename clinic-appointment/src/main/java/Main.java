@@ -1,10 +1,12 @@
 import db.Database;
 import domain.Appointment;
+import domain.AppointmentStatus;
 import domain.Availability;
 import domain.HealthcareProfessional;
 import domain.MedicalSpecialty;
 import domain.Patient;
 import domain.RecurrenceFrequency;
+import domain.Referral;
 import domain.ReferralType;
 import gateway.iCal4JGateway;
 import mapper.*;
@@ -13,6 +15,7 @@ import service.*;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Scanner;
@@ -39,6 +42,7 @@ public class Main {
 
         AvailabilityService availabilityService = new AvailabilityService(availabilities);
         BookingService bookingService = new BookingService(availabilities, appointments, patients, referrals);
+        ReferralService referralService = new ReferralService(referrals, patients, specialties);
         ExportService exportService = new ExportService(appointments, new iCal4JGateway());
 
         // First run only: fill the empty database from the CSV
@@ -62,23 +66,31 @@ public class Main {
             System.out.println("8. Export appointments to iCal (.ics)");
             System.out.println("9. Close an appointment");
             System.out.println("10. Cancel an appointment");
+            System.out.println("11. Issue a referral");
+            System.out.println("12. Register patient arrival");
             System.out.println("0. Exit");
             System.out.print("Choose an option: ");
 
             String choice = scanner.nextLine().trim();
-            switch (choice) {
-                case "1" -> searchAvailability(scanner, availabilityService, specialties);
-                case "2" -> makeAvailability(scanner, availabilityService, professionals);
-                case "3" -> bookAppointment(scanner, availabilityService, bookingService, patients, specialties);
-                case "4" -> exportAvailabilities(scanner, availabilities);
-                case "5" -> exportAppointments(scanner, appointments);
-                case "6" -> printAvailabilities(availabilities.findAll());
-                case "7" -> printAppointments(appointments.findAll());
-                case "8" -> exportToICal(scanner, exportService, professionals, patients);
-                case "9" -> closeAppointment(scanner, appointments);
-                case "10" -> cancelAppointment(scanner, appointments);
-                case "0" -> running = false;
-                default -> System.out.println("Not a valid option.");
+            try {
+                switch (choice) {
+                    case "1" -> searchAvailability(scanner, availabilityService, specialties);
+                    case "2" -> makeAvailability(scanner, availabilityService, professionals);
+                    case "3" -> bookAppointment(scanner, availabilityService, bookingService, patients, specialties, referrals);
+                    case "4" -> exportAvailabilities(scanner, availabilities);
+                    case "5" -> exportAppointments(scanner, appointments);
+                    case "6" -> printAvailabilities(availabilities.findAll());
+                    case "7" -> printAppointments(appointments.findAll());
+                    case "8" -> exportToICal(scanner, exportService, professionals, patients);
+                    case "9" -> closeAppointment(scanner, appointments);
+                    case "10" -> cancelAppointment(scanner, appointments, bookingService);
+                    case "11" -> issueReferral(scanner, referralService, patients, professionals, specialties);
+                    case "12" -> registerArrival(scanner, bookingService, patients);
+                    case "0" -> running = false;
+                    default -> System.out.println("Not a valid option.");
+                }
+            } catch (Exception e) {
+                System.out.println("Error: " + e.getMessage());
             }
         }
         scanner.close();
@@ -89,13 +101,8 @@ public class Main {
         printSpecialties(specialties);
         System.out.print("Specialty (blank for any): ");
         String specialty = scanner.nextLine().trim();
-        System.out.print("From date, YYYY-MM-DD (blank for none): ");
-        String fromInput = scanner.nextLine().trim();
-        System.out.print("To date, YYYY-MM-DD (blank for none): ");
-        String toInput = scanner.nextLine().trim();
-
-        LocalDate fromDate = fromInput.isEmpty() ? null : LocalDate.parse(fromInput);
-        LocalDate toDate = toInput.isEmpty() ? null : LocalDate.parse(toInput);
+        LocalDate fromDate = readDate(scanner, "From date, YYYY-MM-DD (blank for none): ", true);
+        LocalDate toDate = readDate(scanner, "To date, YYYY-MM-DD (blank for none): ", true);
 
         List<Availability> results = availabilityService.searchAvailability(
                 null, specialty.isEmpty() ? null : specialty, fromDate, toDate);
@@ -134,30 +141,25 @@ public class Main {
             professional = professionals.save(new HealthcareProfessional(name, title, new MedicalSpecialty(specialtyName)));
         }
 
-        System.out.print("Start date, YYYY-MM-DD: ");
-        LocalDate startDate = LocalDate.parse(scanner.nextLine().trim());
-        System.out.print("End date, YYYY-MM-DD: ");
-        LocalDate endDate = LocalDate.parse(scanner.nextLine().trim());
+        LocalDate startDate = readDate(scanner, "Start date, YYYY-MM-DD: ", false);
+        LocalDate endDate = readDate(scanner, "End date, YYYY-MM-DD: ", false);
 
-        System.out.print("Recurrence, WEEKLY or MONTHLY: ");
-        RecurrenceFrequency frequency = RecurrenceFrequency.valueOf(scanner.nextLine().trim().toUpperCase());
+        RecurrenceFrequency frequency = readEnum(scanner, "Recurrence, WEEKLY or MONTHLY: ", RecurrenceFrequency.class);
 
         Set<DayOfWeek> daysOfWeek = null;
         Integer dayOfMonth = null;
         if (frequency == RecurrenceFrequency.WEEKLY) {
-            System.out.print("Days of week, comma-separated (e.g. MONDAY,WEDNESDAY): ");
-            daysOfWeek = Arrays.stream(scanner.nextLine().trim().toUpperCase().split(","))
-                    .map(DayOfWeek::valueOf)
-                    .collect(Collectors.toSet());
+            daysOfWeek = readDaysOfWeek(scanner, "Days of week, comma-separated (e.g. MONDAY,WEDNESDAY): ");
         } else {
-            System.out.print("Day of month, 1-31: ");
-            dayOfMonth = Integer.parseInt(scanner.nextLine().trim());
+            dayOfMonth = readInt(scanner, "Day of month, 1-31: ", 1, 31);
         }
 
-        System.out.print("Start time, HH:MM: ");
-        LocalTime startTime = LocalTime.parse(scanner.nextLine().trim());
-        System.out.print("End time, HH:MM: ");
-        LocalTime endTime = LocalTime.parse(scanner.nextLine().trim());
+        LocalTime startTime = readTime(scanner, "Start time, HH:MM: ");
+        LocalTime endTime = readTime(scanner, "End time, HH:MM: ");
+        if (!endTime.isAfter(startTime)) {
+            System.out.println("End time must be after start time.");
+            return;
+        }
 
         List<Availability> created = availabilityService.makeAvailability(
                 professional, startDate, endDate, frequency, daysOfWeek, dayOfMonth, startTime, endTime);
@@ -165,7 +167,8 @@ public class Main {
     }
 
     private static void bookAppointment(Scanner scanner, AvailabilityService availabilityService,
-            BookingService bookingService, PatientMapper patients, MedicalSpecialtyMapper specialties) {
+            BookingService bookingService, PatientMapper patients, MedicalSpecialtyMapper specialties,
+            ReferralMapper referrals) {
         printSpecialties(specialties);
         System.out.print("Specialty (blank for any): ");
         String specialty = scanner.nextLine().trim();
@@ -215,8 +218,23 @@ public class Main {
             patient = new Patient(firstName, lastName, phone, ramq.isEmpty() ? null : ramq);
         }
 
+        System.out.print("Referral id (blank if none): ");
+        String referralId = scanner.nextLine().trim();
+        Referral referral = null;
+        if (!referralId.isEmpty()) {
+            referral = referrals.findById(referralId).orElse(null);
+            if (referral == null) {
+                System.out.println("No such referral on file.");
+                return;
+            }
+            if (!referral.getPatient().getId().equals(patient.getId())) {
+                System.out.println("That referral belongs to another patient.");
+                return;
+            }
+        }
+
         try {
-            Appointment appointment = bookingService.bookAppointment(patient, selected.getId());
+            Appointment appointment = bookingService.bookAppointment(patient, selected.getId(), referral);
             System.out.println("Booked: " + appointment);
         } catch (SlotUnavailableException | DuplicateAppointmentException e) {
             System.out.println("Could not book: " + e.getMessage());
@@ -271,9 +289,7 @@ public class Main {
         System.out.print("Choose an option: ");
         String choice = scanner.nextLine().trim();
 
-        System.out.print("Start date, YYYY-MM-DD (blank for today): ");
-        String startInput = scanner.nextLine().trim();
-        LocalDate startDate = startInput.isEmpty() ? null : LocalDate.parse(startInput);
+        LocalDate startDate = readDate(scanner, "Start date, YYYY-MM-DD (blank for today): ", true);
 
         System.out.print("Export to file, no extension (e.g. export): ");
         String filePath = scanner.nextLine().trim();
@@ -303,8 +319,7 @@ public class Main {
                 result = exportService.exportPatientCalendar(patient.getId(), startDate, filePath);
             }
             case "3" -> {
-                System.out.print("Referral type, NONE or SPECIALIST: ");
-                ReferralType referralType = ReferralType.valueOf(scanner.nextLine().trim().toUpperCase());
+                ReferralType referralType = readEnum(scanner, "Referral type, NONE or SPECIALIST: ", ReferralType.class);
                 result = exportService.exportReferralTypeCalendar(referralType, startDate, filePath);
             }
             default -> {
@@ -335,7 +350,7 @@ public class Main {
         }
     }
 
-    private static void cancelAppointment(Scanner scanner, AppointmentMapper appointments) {
+    private static void cancelAppointment(Scanner scanner, AppointmentMapper appointments, BookingService bookingService) {
         System.out.print("Appointment id: ");
         String appointmentId = scanner.nextLine().trim();
 
@@ -345,11 +360,177 @@ public class Main {
             return;
         }
         try {
-            appointment.cancel();
-            appointments.save(appointment);
+            bookingService.cancelAppointment(appointment);
             System.out.println("Cancelled: " + appointment);
         } catch (IllegalStateException e) {
             System.out.println("Could not cancel: " + e.getMessage());
+        }
+    }
+
+    private static void issueReferral(Scanner scanner, ReferralService referralService, PatientMapper patients,
+            HealthcareProfessionalMapper professionals, MedicalSpecialtyMapper specialties) {
+        System.out.print("Patient RAMQ number, e.g. ABCD000000000 (blank if none): ");
+        String ramq = scanner.nextLine().trim();
+        Patient patient = ramq.isEmpty() ? null : patients.findByRamq(ramq).orElse(null);
+
+        if (patient != null) {
+            System.out.println("Found existing patient: " + patient.getFirstName() + " " + patient.getLastName());
+        } else {
+            System.out.print("First name: ");
+            String firstName = scanner.nextLine().trim();
+            System.out.print("Last name: ");
+            String lastName = scanner.nextLine().trim();
+            System.out.print("Phone number: ");
+            String phone = scanner.nextLine().trim();
+            patient = new Patient(firstName, lastName, phone, ramq.isEmpty() ? null : ramq);
+        }
+
+        System.out.print("Referring professional's full name: ");
+        String referringName = scanner.nextLine().trim();
+        System.out.print("Referring professional's specialty: ");
+        String referringSpecialty = scanner.nextLine().trim();
+        HealthcareProfessional referringProfessional = professionals.findByNameAndSpecialty(referringName, referringSpecialty).orElse(null);
+        if (referringProfessional == null) {
+            System.out.println("No such professional on file.");
+            return;
+        }
+
+        printSpecialties(specialties);
+        System.out.print("Requested specialty: ");
+        String requestedSpecialty = scanner.nextLine().trim();
+        System.out.print("Priority (blank for none): ");
+        String priority = scanner.nextLine().trim();
+
+        try {
+            Referral referral = referralService.issueReferral(patient, referringProfessional,
+                    requestedSpecialty, priority.isEmpty() ? null : priority);
+            System.out.println("Issued referral " + referral.getId() + " for "
+                    + patient.getFirstName() + " " + patient.getLastName());
+        } catch (SpecialtyNotOfferedException e) {
+            System.out.println("Could not issue referral: " + e.getMessage());
+        }
+    }
+
+    private static void registerArrival(Scanner scanner, BookingService bookingService, PatientMapper patients) {
+        System.out.print("Patient RAMQ number, e.g. ABCD000000000: ");
+        String ramq = scanner.nextLine().trim();
+        Patient patient = patients.findByRamq(ramq).orElse(null);
+        if (patient == null) {
+            System.out.println("No such patient on file.");
+            return;
+        }
+
+        List<Appointment> todays = bookingService.getTodaysAppointments(patient.getId()).stream()
+                .filter(a -> a.getStatus() == AppointmentStatus.BOOKED)
+                .collect(Collectors.toList());
+        if (todays.isEmpty()) {
+            System.out.println("No booked appointments today for " + patient.getFirstName() + " " + patient.getLastName() + ".");
+            return;
+        }
+        printAppointments(todays);
+
+        Appointment selected = null;
+        for (int attempt = 1; attempt <= 3 && selected == null; attempt++) {
+            System.out.print("Pick an appointment number (0 to cancel): ");
+            try {
+                int choice = Integer.parseInt(scanner.nextLine().trim());
+                if (choice == 0) {
+                    return;
+                }
+                if (choice >= 1 && choice <= todays.size()) {
+                    selected = todays.get(choice - 1);
+                } else {
+                    System.out.println("That's not one of the listed appointments.");
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a number.");
+            }
+        }
+        if (selected == null) {
+            System.out.println("Too many invalid attempts, cancelling.");
+            return;
+        }
+
+        try {
+            Appointment appointment = bookingService.registerArrival(selected.getId());
+            System.out.println("Marked arrived: " + appointment);
+        } catch (IllegalStateException e) {
+            System.out.println("Could not register arrival: " + e.getMessage());
+        }
+    }
+
+    private static LocalDate readDate(Scanner scanner, String prompt, boolean allowBlank) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            if (input.isEmpty()) {
+                if (allowBlank) {
+                    return null;
+                }
+                System.out.println("A date is required.");
+                continue;
+            }
+            try {
+                return LocalDate.parse(input);
+            } catch (DateTimeParseException e) {
+                System.out.println("Not a valid date, use YYYY-MM-DD.");
+            }
+        }
+    }
+
+    private static LocalTime readTime(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                return LocalTime.parse(input);
+            } catch (DateTimeParseException e) {
+                System.out.println("Not a valid time, use HH:MM.");
+            }
+        }
+    }
+
+    private static int readInt(Scanner scanner, String prompt, int min, int max) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                int value = Integer.parseInt(input);
+                if (value < min || value > max) {
+                    System.out.println("Enter a number between " + min + " and " + max + ".");
+                    continue;
+                }
+                return value;
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a number.");
+            }
+        }
+    }
+
+    private static <E extends Enum<E>> E readEnum(Scanner scanner, String prompt, Class<E> enumClass) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim().toUpperCase();
+            try {
+                return Enum.valueOf(enumClass, input);
+            } catch (IllegalArgumentException e) {
+                System.out.println("Not a valid option, choices are: " + Arrays.toString(enumClass.getEnumConstants()));
+            }
+        }
+    }
+
+    private static Set<DayOfWeek> readDaysOfWeek(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim().toUpperCase();
+            try {
+                return Arrays.stream(input.split(","))
+                        .map(String::trim)
+                        .map(DayOfWeek::valueOf)
+                        .collect(Collectors.toSet());
+            } catch (IllegalArgumentException e) {
+                System.out.println("Not a valid day of week, use names like MONDAY,WEDNESDAY.");
+            }
         }
     }
 }
