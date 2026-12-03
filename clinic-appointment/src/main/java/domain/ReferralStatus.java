@@ -1,5 +1,6 @@
 package domain;
 
 public enum ReferralStatus {
-    PENDING
+    PENDING,
+    USED
 }
