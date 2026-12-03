@@ -5,6 +5,7 @@ import domain.HealthcareProfessional;
 import domain.MedicalSpecialty;
 import domain.Patient;
 import domain.Referral;
+import domain.ReferralStatus;
 import domain.ReferralType;
 
 import java.sql.Connection;
@@ -35,18 +36,21 @@ public class ReferralMapper {
     public Referral save(Referral referral) {
         MedicalSpecialty specialty = null;
         if (referral.getRequestedSpecialty() != null) {
-            specialty = specialties.findByName(referral.getRequestedSpecialty().getName())
-                    .orElseGet(() -> specialties.save(referral.getRequestedSpecialty()));
+            String name = referral.getRequestedSpecialty().getName();
+            specialty = specialties.findByName(name)
+                    .orElseThrow(() -> new IllegalArgumentException("Specialty not offered: " + name));
         }
 
         String sql = """
         INSERT INTO referral (id, patient_id, referring_professional_id, requested_specialty_id,
-                              requested_professional_id, referral_type)
-        VALUES (?, ?, ?, ?, ?, ?)
+                              requested_professional_id, referral_type, priority, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
             requested_specialty_id    = excluded.requested_specialty_id,
             requested_professional_id = excluded.requested_professional_id,
-            referral_type             = excluded.referral_type""";
+            referral_type             = excluded.referral_type,
+            priority                  = excluded.priority,
+            status                    = excluded.status""";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, referral.getId());
@@ -55,6 +59,8 @@ public class ReferralMapper {
             ps.setString(4, specialty == null ? null : specialty.getId());
             ps.setString(5, referral.getRequestedProfessional() == null ? null : referral.getRequestedProfessional().getId());
             ps.setString(6, referral.getReferralType().name());
+            ps.setString(7, referral.getPriority());
+            ps.setString(8, referral.getStatus().name());
             ps.executeUpdate();
             identityMap.put(referral.getId(), referral);
             return referral;
@@ -101,7 +107,9 @@ public class ReferralMapper {
         HealthcareProfessional requestedProfessional = requestedProfId == null ? null : professionals.findById(requestedProfId).orElseThrow();
 
         Referral referral = new Referral(id, patient, referring, requestedSpecialty, requestedProfessional,
-                ReferralType.valueOf(rs.getString("referral_type")));
+                ReferralType.valueOf(rs.getString("referral_type")),
+                rs.getString("priority"),
+                ReferralStatus.valueOf(rs.getString("status")));
         identityMap.put(id, referral);
         return referral;
     }
