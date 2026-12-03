@@ -1,6 +1,7 @@
 package service;
 
 import domain.Appointment;
+import domain.AppointmentStatus;
 import domain.Availability;
 import domain.AvailabilityStatus;
 import domain.Patient;
@@ -59,5 +60,33 @@ public class BookingService {
                 referral);
 
         return appointmentMapper.save(appointment);
+    }
+
+
+    /**
+     * Cancel an appointment and frees the corresponding availability slot
+     * @param appointment Appointment to be cancelled. Must be BOOKED.
+     * @throws IllegalStateException if the appointment is not booked
+     */
+    public void cancelAppointment(Appointment appointment) {
+        Objects.requireNonNull(appointment, "Appointment is required");
+
+        if(appointment.getStatus() != AppointmentStatus.BOOKED) {
+            throw new IllegalStateException("Only booked appointments can be cancelled.");
+        }
+
+        appointment.cancel();
+        appointmentMapper.save(appointment);
+
+        // Free the corresponding availability slot
+        availabilityMapper.findAll().stream()
+            .filter(a -> a.getProfessional().getId().equals(appointment.getProfessional().getId()))
+            .filter(a->a.getDate().equals(appointment.getDate()))
+            .filter(a->a.getStartTime().equals(appointment.getStartTime()))
+            .findFirst()
+            .ifPresent(slot -> {
+                slot.markAvailable();
+                availabilityMapper.save(slot);
+            });
     }
 }
