@@ -11,7 +11,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -66,6 +68,23 @@ public class ReferralMapper {
             return Optional.of(identityMap.get(id));
         }
         return findOne("SELECT * FROM referral WHERE id = ?", id);
+    }
+
+    public List<Referral> findByPatient(String patientId) {
+        String sql = "SELECT * FROM referral WHERE patient_id = ?";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, patientId);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Referral> result = new ArrayList<>();
+                while (rs.next()) {
+                    result.add(load(rs));
+                }
+                return result;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("Could not load referrals for patient " + patientId, e);
+        }
     }
 
     private Referral load(ResultSet rs) throws SQLException {

@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -34,6 +35,24 @@ public class Database {
             for (String sql : schema.split(";")) {
                 if (!sql.isBlank()) s.execute(sql);
             }
+            // older clinic.db files were created before these columns existed
+            addColumnIfMissing(conn, "referral", "clinical_reason", "TEXT");
+            addColumnIfMissing(conn, "referral", "priority", "TEXT");
+            addColumnIfMissing(conn, "referral", "status", "TEXT NOT NULL DEFAULT 'PENDING'");
+        }
+    }
+
+    private static void addColumnIfMissing(Connection conn, String table, String column, String type) throws SQLException {
+        try (Statement s = conn.createStatement();
+             ResultSet rs = s.executeQuery("PRAGMA table_info(" + table + ")")) {
+            while (rs.next()) {
+                if (rs.getString("name").equalsIgnoreCase(column)) {
+                    return;
+                }
+            }
+        }
+        try (Statement s = conn.createStatement()) {
+            s.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
         }
     }
 }
