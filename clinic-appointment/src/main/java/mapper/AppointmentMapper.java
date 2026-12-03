@@ -71,7 +71,7 @@ public class AppointmentMapper {
 
     /** True if this patient already has an appointment on that date at that start time. */
     public boolean existsForPatientAt(String patientId, LocalDate date, LocalTime startTime) {
-        String sql = "SELECT 1 FROM appointment WHERE patient_id = ? AND date = ? AND start_time = ?";
+        String sql = "SELECT 1 FROM appointment WHERE patient_id = ? AND date = ? AND start_time = ? AND status <> 'CANCELLED'";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, patientId);

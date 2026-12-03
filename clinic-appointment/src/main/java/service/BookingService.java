@@ -11,6 +11,8 @@ import mapper.AvailabilityMapper;
 import mapper.PatientMapper;
 import mapper.ReferralMapper;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 public class BookingService {
@@ -88,5 +90,16 @@ public class BookingService {
                 slot.markAvailable();
                 availabilityMapper.save(slot);
             });
+    }
+
+    public List<Appointment> getTodaysAppointments(String patientId) {
+        return appointmentMapper.findByPatientOnDate(patientId, LocalDate.now());
+    }
+
+    public Appointment registerArrival(String appointmentId) {
+        Appointment appointment = appointmentMapper.findById(appointmentId)
+                .orElseThrow(() -> new IllegalArgumentException("No appointment with id " + appointmentId));
+        appointment.markArrived();
+        return appointmentMapper.save(appointment);
     }
 }
