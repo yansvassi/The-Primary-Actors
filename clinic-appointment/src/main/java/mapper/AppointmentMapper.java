@@ -36,14 +36,15 @@ public class AppointmentMapper {
 
     public Appointment save(Appointment appointment) {
         String sql = """
-        INSERT INTO appointment (id, professional_id, patient_id, date, start_time, end_time, status, referral_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO appointment (id, professional_id, patient_id, date, start_time, end_time, status, referral_id, additional_notes)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
-            date        = excluded.date,
-            start_time  = excluded.start_time,
-            end_time    = excluded.end_time,
-            status      = excluded.status,
-            referral_id = excluded.referral_id""";
+            date             = excluded.date,
+            start_time       = excluded.start_time,
+            end_time         = excluded.end_time,
+            status           = excluded.status,
+            referral_id      = excluded.referral_id,
+            additional_notes = excluded.additional_notes""";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, appointment.getId());
@@ -54,6 +55,7 @@ public class AppointmentMapper {
             ps.setString(6, appointment.getEndTime().toString());
             ps.setString(7, appointment.getStatus().name());
             ps.setString(8, appointment.getReferral() == null ? null : appointment.getReferral().getId());
+            ps.setString(9, appointment.getAdditionalNotes());
             ps.executeUpdate();
             identityMap.put(appointment.getId(), appointment);   // saved objects count as "loaded" too
             return appointment;
@@ -137,6 +139,7 @@ public class AppointmentMapper {
                 LocalTime.parse(rs.getString("end_time")),
                 referral,
                 AppointmentStatus.valueOf(rs.getString("status")));
+        appointment.restoreNotes(rs.getString("additional_notes"));
         identityMap.put(id, appointment);
         return appointment;
     }
