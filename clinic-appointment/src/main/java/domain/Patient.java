@@ -1,7 +1,5 @@
 package domain;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 
 public class Patient {
@@ -11,7 +9,6 @@ public class Patient {
     private final String lastName;
     private final String phoneNumber;
     private final String ramqNumber;
-    private final List<Referral> referrals = new ArrayList<>();
 
     public Patient(String firstName, String lastName, String phoneNumber, String ramqNumber) {
         this.id = UUID.randomUUID().toString();
@@ -47,16 +44,5 @@ public class Patient {
 
     public String getRamqNumber() {
         return ramqNumber;
-    }
-
-    public void addReferral(Referral referral) {
-        referrals.add(referral);
-    }
-
-    public Referral getReferral(String referralId) {
-        return referrals.stream()
-                .filter(r -> r.getId().equals(referralId))
-                .findFirst()
-                .orElse(null);
     }
 }
