@@ -178,3 +178,46 @@
     - WaitListEntry associated with the healthcare professional or specialty
     - WaitListEntry dateRequested, requestedDateRange, description and priority attributes set
     - WaitListEntry status is set to “Waiting”
+
+## UC9: Offer Freed Slot
+
+**Contract CO18: cancelAppointment**
+
+- Operation: cancelAppointment(appointmentId: String)
+- Cross References: Use Case: Offer Freed Slot
+- Preconditions: An appointment with appointmentId exists and has the status “Booked”.
+- Postconditions:
+    - Appointment is set to “Cancelled”
+    - Timeslot of the appointment is available again
+
+**Contract CO19: offerSlot**
+
+- Operation: offerSlot(entryId: String, availabilityId: String)
+- Cross References: Use Case: Offer Freed Slot
+- Preconditions: A WaitListEntry with entryId exists and has the status “Waiting”. The timeslot with availabilityId is available.
+- Postconditions:
+    - WaitListEntry associated with the offered timeslot
+    - WaitListEntry status is set to “Offered”
+
+**Contract CO20: recordOfferResponse**
+
+- Operation: recordOfferResponse(entryId: String, response: OfferResponse)
+- Cross References: Use Case: Offer Freed Slot
+- Preconditions: A WaitListEntry with entryId exists and has the status “Offered”.
+- Postconditions:
+    - If accepted:
+        - An appointment was created associated with the patient, the healthcare professional and the timeslot
+        - Appointment status is set to “Booked”
+        - Timeslot is not available anymore
+        - WaitListEntry status is set to “Booked”
+    - If declined:
+        - WaitListEntry status is set to “Declined”
+
+**Contract CO21: removeFromWaitingList**
+
+- Operation: removeFromWaitingList(entryId: String)
+- Cross References: Use Case: Offer Freed Slot
+- Preconditions: A WaitListEntry with entryId exists.
+- Postconditions:
+    - All associations are deleted
+    - WaitListEntry is deleted
