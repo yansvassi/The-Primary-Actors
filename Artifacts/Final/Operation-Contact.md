@@ -221,3 +221,13 @@
 - Postconditions:
     - All associations are deleted
     - WaitListEntry is deleted
+
+## UC10: Manage Waiting List
+
+**Contract CO22: changePriority**
+
+- Operation: changePriority(entryId: String, newPriority: Integer)
+- Cross References: Use Case: Manage Waiting List
+- Preconditions: A WaitListEntry with entryId exists and newPriority is valid.
+- Postconditions:
+    - WaitListEntry priority is set to newPriority
