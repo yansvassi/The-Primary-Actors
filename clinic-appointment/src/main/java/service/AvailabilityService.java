@@ -21,6 +21,11 @@ public class AvailabilityService {
         this.availabilityMapper = availabilityMapper;
     }
 
+    /**
+     * Creates one availability for every date between startDate and endDate (inclusive) that matches the pattern.
+     * WEEKLY uses daysOfWeek and ignores dayOfMonth; MONTHLY uses dayOfMonth and ignores daysOfWeek.
+     * Does not check for overlap with existing availabilities.
+     */
     public List<Availability> makeAvailability(HealthcareProfessional professional, LocalDate startDate, LocalDate endDate,
             RecurrenceFrequency frequency, Set<DayOfWeek> daysOfWeek, Integer dayOfMonth,
             LocalTime startTime, LocalTime endTime) {
@@ -39,6 +44,7 @@ public class AvailabilityService {
         return created;
     }
 
+    /** Returns only AVAILABLE slots. A null filter means "any". */
     public List<Availability> searchAvailability(String professionalId, String specialtyName, LocalDate fromDate, LocalDate toDate) {
         return availabilityMapper.findAll().stream()
                 .filter(a -> a.getStatus() == AvailabilityStatus.AVAILABLE)

@@ -15,6 +15,10 @@ import domain.HealthcareProfessional;
 import domain.MedicalSpecialty;
 import mapper.HealthcareProfessionalMapper;
 
+/**
+ * Reads and writes availabilities as CSV, one per line, no header:
+ * professional name, title, specialty, date (YYYY-MM-DD), start time (H:mm), end time (H:mm)
+ */
 public class AvailabilitiesCSV {
 
     public static List<Availability> importCSV(String filePath, HealthcareProfessionalMapper professionalMapper) throws IOException, DateTimeParseException {

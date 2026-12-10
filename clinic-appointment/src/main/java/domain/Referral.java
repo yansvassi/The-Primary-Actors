@@ -7,6 +7,7 @@ public class Referral {
     private final String id;
     private final Patient patient;
     private final HealthcareProfessional referringProfessional;
+    // A referral requests a specialty, a specific professional, or both: at least one is set, the other may be null
     private final MedicalSpecialty requestedSpecialty;
     private final HealthcareProfessional requestedProfessional;
     private final ReferralType referralType;
