@@ -140,3 +140,41 @@
 - Postconditions:
     - All associations are deleted
     - Referral is deleted
+
+## UC5: Make Availability
+
+**Contract CO15: makeAvailability**
+
+- Operation: makeAvailability(professionalId: String, startDate: LocalDate, endDate: LocalDate, frequency: RecurrenceFrequency, daysOfWeek: Set\<DayOfWeek\>, dayOfMonth: Integer, startTime: LocalTime, endTime: LocalTime)
+- Cross References: Use Case: Make Availability
+- Preconditions: The administrative staff member is logged in. A healthcare professional with professionalId exists. Start date is before end date and start time is before end time.
+- Postconditions:
+    - An availability was created for each date that matches the recurrence
+    - Each availability associated with the healthcare professional
+    - Each availability status is set to “Available”
+
+## UC6: Import Availabilities
+
+**Contract CO16: importAvailabilities**
+
+- Operation: importAvailabilities(filePath: String)
+- Cross References: Use Case: Import Availabilities
+- Preconditions: The administrative staff member is logged in. The file exists and is a valid CSV file.
+- Postconditions:
+    - An availability was created for each row of the file
+    - Each availability associated with its healthcare professional
+    - Each availability status is set to “Available”
+
+## UC8: Request Waiting-List Placement
+
+**Contract CO17: addToWaitingList**
+
+- Operation: addToWaitingList(patientId: String, professionalId: String, specialty: String, fromDate: LocalDate, toDate: LocalDate, description: String)
+- Cross References: Use Case: Request Waiting-List Placement
+- Preconditions: The administrative staff member is logged in. A patient with patientId exists. The patient is not already on the waiting list for this request.
+- Postconditions:
+    - A WaitListEntry was created associated with the patient
+    - WaitListEntry associated with the waiting list
+    - WaitListEntry associated with the healthcare professional or specialty
+    - WaitListEntry dateRequested, requestedDateRange, description and priority attributes set
+    - WaitListEntry status is set to “Waiting”
