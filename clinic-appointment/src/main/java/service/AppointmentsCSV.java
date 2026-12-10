@@ -17,6 +17,12 @@ import domain.MedicalSpecialty;
 import domain.Patient;
 import mapper.HealthcareProfessionalMapper;
 
+/**
+ * Reads and writes appointments as CSV, one per line, no header:
+ * professional name, specialty, date (YYYY-MM-DD), start time (H:mm), end time (H:mm),
+ * patient first name, last name, phone number, RAMQ number (optional).
+ * On import, rows whose professional is not on file are skipped.
+ */
 public class AppointmentsCSV {
     public static List<Appointment> importCSV(String filePath, HealthcareProfessionalMapper professionalMapper) throws IOException, DateTimeParseException {
         BufferedReader reader = new BufferedReader(new FileReader(filePath));

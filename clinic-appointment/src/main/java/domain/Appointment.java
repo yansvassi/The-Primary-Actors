@@ -4,6 +4,10 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.UUID;
 
+/**
+ * A booked appointment. Status lifecycle: BOOKED -> ARRIVED -> COMPLETED,
+ * or BOOKED/ARRIVED -> CANCELLED. A completed appointment cannot be cancelled.
+ */
 public class Appointment {
 
     private final String id;
@@ -86,6 +90,10 @@ public class Appointment {
         return status == AppointmentStatus.CANCELLED;
     }
 
+    /**
+     * Cancel the appointment
+     * @throws IllegalStateException if the appointment is already completed
+     */
     public void cancel() {
         if (status == AppointmentStatus.COMPLETED) {
             throw new IllegalStateException("Cannot cancel completed appointment " + id);
