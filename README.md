@@ -10,6 +10,10 @@ Fall 2026 · Concordia University
 | Mia Matsumoto-Depatie | 40314818 | |
 | Paulina Aguayo Dupin | 40299470 ||
 
+## Demo video
+
+[Watch the demo video](https://drive.google.com/file/d/1WdDIkAu9HeBWtEEO8lp_lrosY8Fk0TNp/view?usp=sharing)
+
 ## Project
 
 Clinic appointment system, final version (Iteration IV). Console app with:
